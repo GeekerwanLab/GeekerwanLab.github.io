@@ -1,14 +1,23 @@
 export type Locale = 'en' | 'zh'
 
-export interface InstallTab {
-  id: 'macos' | 'win-personal' | 'win-dev' | 'jit'
+export type AccountType = 'personal' | 'developer'
+
+export interface AccountOption {
+  id: AccountType
   label: string
   badge: string
-  summary: string
-  steps: string[]
-  promptTitle?: string
-  prompt?: string
+  subtitle: string
+  highlights: string[]
+  promptTitle: string
+  promptTemplate: string
   note: string
+}
+
+export interface UtilityPrompt {
+  id: 'repair-memory' | 'jit-only'
+  summary: string
+  description: string
+  promptTemplate: string
 }
 
 export interface FeatureCard {
@@ -58,13 +67,22 @@ export interface SiteMessages {
     eyebrow: string
     title: string
     lead: string
+    flowSteps: { num: string; title: string; desc: string }[]
+    accountPickerLabel: string
+    copyPromptPrimary: string
+    copyPromptShort: string
+    copied: string
+    viewAgentsDoc: string
+    agentsUrlLabel: string
+    utilitiesTitle: string
+    utilities: UtilityPrompt[]
     checklistTitle: string
     checklist: string[]
+    manualTitle: string
+    manualNote: string
     releasesBtn: string
-    docsBtn: string
-    copyPrompt: string
-    copied: string
-    tabs: InstallTab[]
+    agentsBtn: string
+    accounts: AccountOption[]
   }
   skill: {
     eyebrow: string
@@ -107,7 +125,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       subtitle: 'Games Launcher and Desktop games on iOS',
       description:
         'Manage your Steam library, execute 64-bit Windows desktop games natively through Metal 3/4 & ARM64EC JIT, and launch Apple Silicon macOS titles on iPad and iPhone.',
-      primaryCta: 'Installation Guide',
+      primaryCta: 'Install with Agent',
       secondaryCta: 'Explore on GitHub',
       skillCta: 'Agent Debug Skill',
       telemetry: [
@@ -223,78 +241,109 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       ],
     },
     install: {
-      eyebrow: 'Deployment & Sideloading',
-      title: 'Sign, grant memory limits, and launch in minutes.',
-      lead: 'Choose your host computer and Apple account type. Every workflow preserves game saves, settings, and pairing while requesting the Increased Memory Limit entitlement on first sign.',
-      checklistTitle: 'Post-Install Verification',
-      checklist: [
-        'Open Settings › About GLaDiOS › Installation Check on device',
-        'Confirm both JIT helpers are registered and active',
-        'Verify startup receipt reports memoryLimit=true (do not downgrade entitlements)',
-        'Keep Apple login, 2FA, keychain approvals, and pairing files strictly local',
+      eyebrow: 'Agent-First Deployment',
+      title: 'Copy one prompt. Let your Coding Agent handle the rest.',
+      lead: 'No manual downloads or OS switching. Connect your iPhone or iPad to your Mac or Windows PC, pick your Apple account type below, and paste the prompt to a local Coding Agent.',
+      flowSteps: [
+        {
+          num: '01',
+          title: 'Connect & Unlock Device',
+          desc: 'Plug your iPhone or iPad into your Mac or Windows PC via USB and trust the computer.',
+        },
+        {
+          num: '02',
+          title: 'Pick Your Apple Account',
+          desc: 'Choose Personal Apple ID or Apple Developer Account and copy the prompt.',
+        },
+        {
+          num: '03',
+          title: 'Paste to Coding Agent',
+          desc: 'Your Agent auto-detects macOS/Windows, fetches & SHA-256 verifies the latest build, signs, and verifies.',
+        },
       ],
-      releasesBtn: 'GitHub Releases',
-      docsBtn: 'Full Deployment Docs',
-      copyPrompt: 'Copy Agent Prompt',
+      accountPickerLabel: 'Select Apple Account Type',
+      copyPromptPrimary: 'Copy Install Prompt',
+      copyPromptShort: 'Copy Prompt',
       copied: 'Copied to clipboard',
-      tabs: [
+      viewAgentsDoc: 'View AGENTS.md',
+      agentsUrlLabel: 'Agent Deployment Spec',
+      utilitiesTitle: 'Already installed GLaDiOS?',
+      utilities: [
         {
-          id: 'macos',
-          label: 'macOS · Xcode',
-          badge: 'Recommended',
-          summary: 'Connect your iPhone or iPad to a Mac with full Xcode installed. Supports both Personal Team and Apple Developer Program.',
-          steps: [
-            'Download the universal GLaDiOS *.ipa and matching SHA256SUMS from GeekerwanLab/GLaDiOS Releases (or build locally via python3 -B Tools/Build/device.py).',
-            'Connect your device via USB and trust the computer.',
-            'Run the bundled gladios-deploy skill (Tools/Deploy/gladios-deploy) via your Coding Agent or scripts/deploy.py auto.',
-            'Approve Xcode registration and keychain prompts locally; verify memoryLimit=true after launch.',
-          ],
-          promptTitle: 'Coding Agent Prompt (macOS)',
-          prompt:
-            'Using Tools/Deploy/gladios-deploy in GeekerwanLab/GLaDiOS, sign and install/update GLaDiOS onto my connected iOS device. Request and preserve the Increased Memory Limit entitlement on first signing, keep existing games/saves/pairing, and verify both helpers plus memoryLimit=true after launch.',
-          note: 'Both Personal Apple IDs (7-day renewal) and paid Developer Teams (1-year validity) can request Increased Memory Limit automatically via Xcode.',
+          id: 'repair-memory',
+          summary: 'Only repair "Increased Memory Limit" entitlement',
+          description:
+            'Read-only inspection first; keeps your existing build, team, bundle ID, saves, and pairing without uninstalling.',
+          promptTemplate:
+            'Follow {AGENTS_URL} to inspect and repair the "Increased Memory Limit" entitlement on my installed GLaDiOS.\n' +
+            'Run a read-only check first; if already granted, verify only without re-signing.\n' +
+            'Preserve the existing build version, signing tool, team, bundle ID, saves, pairing, both helper extensions, and current entitlements — do not uninstall.\n' +
+            'Ask for confirmation after verifying backups before any profile refresh or overwrite, then verify runtime.memoryLimit=true.',
         },
         {
-          id: 'win-personal',
-          label: 'Windows · Personal ID',
-          badge: 'No Mac Needed',
-          summary: 'Sign and install GLaDiOS on Windows using a free Personal Apple ID with the bundled offline HTML assistant.',
-          steps: [
-            'Download *.Windows.zip from Releases and extract the entire folder (do not run inside the zip).',
-            'Open 1-Start-Here.Windows.html (or Tools/Deploy/gladios-deploy/Windows.html) and select GLaDiOS.ipa.',
-            'Generate the signing-ready copy and sign using a tool that requests and preserves Increased Memory Limit.',
-            'Configure local JIT using AmneziaWG, WireGuard loopback, or LocalDevVPN; renew every 7 days using the same Apple ID.',
+          id: 'jit-only',
+          summary: 'Only troubleshoot Local JIT, Pairing, or VPN',
+          description:
+            'Skips IPA download and signing completely. Covers built-in VPN, AmneziaWG, WireGuard loopback, and LocalDevVPN.',
+          promptTemplate:
+            'Follow {AGENTS_URL} to troubleshoot local JIT for my installed GLaDiOS only.\n' +
+            'Skip downloading, re-signing, or reinstalling. Preserve my existing installation, pairing, and VPN.\n' +
+            'Guide me via the on-device UI first, and ask for my permission before reading any local diagnostics.',
+        },
+      ],
+      checklistTitle: 'What Your Agent Handles & Verifies',
+      checklist: [
+        'Auto-detects macOS vs Windows and fetches the latest release from GitHub (no login required)',
+        'Verifies SHA-256 against SHA256SUMS and unpacks the matching bundled gladios-deploy skill',
+        'Requests Increased Memory Limit on first signing while keeping both JIT & Memory helpers',
+        'Verifies runtime.memoryLimit=true via receipt or Settings › About GLaDiOS › Installation Check',
+        'Keeps Apple login, 2FA, Keychain approvals, device trust, and pairing strictly on your machine',
+      ],
+      manualTitle: 'Prefer manual files or inspection?',
+      manualNote:
+        'You can inspect the full Agent specification or download raw unsigned releases directly from GitHub.',
+      releasesBtn: 'GitHub Releases',
+      agentsBtn: 'Read AGENTS.md',
+      accounts: [
+        {
+          id: 'personal',
+          label: 'Personal Apple ID',
+          badge: 'Free · 7-Day',
+          subtitle: 'No paid membership required. Renew every 7 days with the same Apple ID.',
+          highlights: [
+            'Increased Memory Limit on first sign',
+            'macOS & Windows auto-detected',
+            'AmneziaWG / WireGuard JIT loopback',
           ],
-          promptTitle: 'Coding Agent Prompt (Windows Personal ID)',
-          prompt:
-            'Follow Tools/Deploy/gladios-deploy/SKILL.md and references/windows.md to prepare, verify SHA-256, and guide signing GLaDiOS with my Personal Apple ID on Windows. Ensure Increased Memory Limit is requested and preserved, keep existing saves and pairing, and verify memoryLimit=true.',
-          note: 'Never share your Apple ID password, certificate private keys, or pairing files with any third party.',
+          promptTitle: 'Coding Agent Prompt · Personal Apple ID',
+          promptTemplate:
+            'Follow {AGENTS_URL} to sign and install or update the latest GLaDiOS onto my connected iOS device.\n' +
+            'Auto-detect my OS (macOS or Windows), download the matching latest release asset, and verify its SHA-256.\n' +
+            'For a fresh install, sign with my Personal Apple ID (Personal Team); for an upgrade or renewal, preserve the existing team.\n' +
+            'Request and retain the Increased Memory Limit entitlement on the main app on first signing, and keep both helper extensions.\n' +
+            'Preserve existing games, saves, settings, pairing, and permissions. I will complete login, keychain, and device trust locally.\n' +
+            'After install, verify both helpers and startup receipt runtime.memoryLimit=true. Do not downgrade memory entitlements without my explicit consent.',
+          note: 'Works with any free Apple ID on macOS (Xcode Personal Team) or Windows (trusted signer supporting Increased Memory Limit). Never share passwords, 2FA codes, or pairing files with any agent.',
         },
         {
-          id: 'win-dev',
-          label: 'Windows · Developer',
-          badge: '1-Year Cert',
-          summary: 'Sign directly on Windows x64 using your Apple Developer Program certificate in the Current User store and provisioning profiles.',
-          steps: [
-            'Extract *.Windows.zip and verify the archive against SHA256SUMS.',
-            'Ensure your Apple Development/Distribution certificate and matching provisioning profiles (with Increased Memory Limit) are ready.',
-            'Follow Tools/Deploy/gladios-deploy/references/windows.md or run scripts/deploy.py auto.',
-            'Enable the built-in JIT packet tunnel once network extension entitlements are approved and paired.',
+          id: 'developer',
+          label: 'Apple Developer Account',
+          badge: 'Paid · 1-Year',
+          subtitle: 'For Apple Developer Program members. Up to 1-year validity & built-in JIT VPN.',
+          highlights: [
+            'Increased Memory Limit + Extended VA',
+            'Built-in one-tap JIT packet tunnel',
+            'macOS & Windows auto-detected',
           ],
-          note: 'Paid Developer teams support the optional built-in JIT tunnel for seamless one-tap JIT activation.',
-        },
-        {
-          id: 'jit',
-          label: 'Local JIT & VPN',
-          badge: 'No Re-install',
-          summary: 'Already installed GLaDiOS? Troubleshoot device pairing, RSD tunnels, WireGuard loopback, AmneziaWG, or StikDebug without re-signing.',
-          steps: [
-            'Open Settings › JIT & VPN inside GLaDiOS and verify your pairing file is valid for the current iOS version.',
-            'With Network Extension entitlement: use the built-in tunnel (connects automatically and releases once JIT is ready).',
-            'Without built-in VPN: pair the built-in JIT helper with AmneziaWG or WireGuard using WireGuard Loopback.',
-            'Consult Tools/Deploy/gladios-deploy/references/jit.md for step-by-step diagnostics.',
-          ],
-          note: 'JIT troubleshooting never requires deleting the app or touching your game library.',
+          promptTitle: 'Coding Agent Prompt · Apple Developer Account',
+          promptTemplate:
+            'Follow {AGENTS_URL} to sign and install or update the latest GLaDiOS onto my connected iOS device.\n' +
+            'Auto-detect my OS (macOS or Windows), download the matching latest release asset, and verify its SHA-256.\n' +
+            'For a fresh install, sign with my paid Apple Developer Program team; for an upgrade or renewal, preserve the existing team.\n' +
+            'Request and retain the Increased Memory Limit entitlement on the main app on first signing, keep both helper extensions, and retain eligible developer capabilities.\n' +
+            'Preserve existing games, saves, settings, pairing, and permissions. I will complete login, keychain, and device trust locally.\n' +
+            'After install, verify both helpers and startup receipt runtime.memoryLimit=true. Do not downgrade memory entitlements without my explicit consent.',
+          note: 'Once Network Extension entitlements and pairing are approved, GLaDiOS activates JIT automatically via its built-in VPN tunnel. Never share passwords, private keys, or pairing files.',
         },
       ],
     },
@@ -342,7 +391,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
   zh: {
     nav: {
       architecture: '技术架构',
-      install: '安装指南',
+      install: 'Agent 安装',
       skill: 'Agent 调优技能',
       github: 'GitHub',
     },
@@ -351,7 +400,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       subtitle: 'Games Launcher and Desktop games on iOS',
       description:
         '在 iPad 和 iPhone 上管理 Steam 游戏库，基于 Metal 3/4 与 ARM64EC JIT 本地运行 64 位 Windows 桌面游戏，并通过 MacLab 启动 Apple 芯片版原生 Mac 游戏。',
-      primaryCta: '安装与部署指南',
+      primaryCta: '用 Agent 一键安装',
       secondaryCta: '前往 GitHub 仓库',
       skillCta: '下载 Agent 调试 Skill',
       telemetry: [
@@ -467,78 +516,108 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       ],
     },
     install: {
-      eyebrow: '安装与自签部署',
-      title: '几分钟内完成自签、内存提权与真机启动。',
-      lead: '按你的电脑平台与 Apple 账号类型选择方案。所有路径默认保留游戏存档、设置与配对资料，并在首次签名时即申请「提高内存上限」授权。',
-      checklistTitle: '安装后必查验收清单',
-      checklist: [
-        '在真机打开「设置 › 关于 GLaDiOS › 安装自检」',
-        '确认两项 JIT 助手扩展均已正确注册并生效',
-        '确认启动回执显示 memoryLimit=true（未经确认不要降权安装）',
-        'Apple 登录、二次验证、钥匙串授权与配对文件始终留在用户本机',
+      eyebrow: '全 Agent 自动化部署',
+      title: '复制一条提示词，其余全部交给 Coding Agent。',
+      lead: '无需手动区分 Windows / Mac，也无需手动下载校验文件。用数据线连接 iPhone 或 iPad，只需按你是否有 Apple 开发者账号选择下方提示词发给本机 Agent 即可。',
+      flowSteps: [
+        {
+          num: '01',
+          title: '连接并解锁设备',
+          desc: '用数据线将 iPhone 或 iPad 连接到 Mac 或 Windows 电脑，并在设备上信任此电脑。',
+        },
+        {
+          num: '02',
+          title: '选择 Apple 账号类型',
+          desc: '仅需区分「普通 Apple 账号」或「Apple 开发者账号」，点击复制提示词。',
+        },
+        {
+          num: '03',
+          title: '发送给本机 Coding Agent',
+          desc: 'Agent 会自动识别系统、拉取并校验最新版安装包、完成签名提权与真机验收。',
+        },
       ],
-      releasesBtn: '前往 GitHub Releases',
-      docsBtn: '完整部署文档',
-      copyPrompt: '复制 Agent 提示词',
+      accountPickerLabel: '选择你的 Apple 账号类型',
+      copyPromptPrimary: '一键复制安装提示词',
+      copyPromptShort: '复制提示词',
       copied: '已复制到剪贴板',
-      tabs: [
+      viewAgentsDoc: '查看 AGENTS.md',
+      agentsUrlLabel: 'Agent 部署规范地址',
+      utilitiesTitle: '已经安装过 GLaDiOS？',
+      utilities: [
         {
-          id: 'macos',
-          label: 'macOS · Xcode',
-          badge: '推荐方式',
-          summary: '使用数据线将 iPhone/iPad 连接至已装完整 Xcode 的 Mac，普通 Apple 账号与付费开发者账号均适用。',
-          steps: [
-            '从 GeekerwanLab/GLaDiOS Releases 下载通用 *.ipa 与同版 SHA256SUMS（或按 Mac 构建指南本地编译）。',
-            '用数据线连接设备并在手机上信任此电脑。',
-            '让 Coding Agent 按仓内 Tools/Deploy/gladios-deploy 技能执行，或直接运行 scripts/deploy.py auto。',
-            '在本机确认 Xcode 账号注册与钥匙串弹窗；装完核对两项助手与 memoryLimit=true。',
-          ],
-          promptTitle: 'Coding Agent 提示词（macOS）',
-          prompt:
-            '请按 GeekerwanLab/GLaDiOS 仓库内的 Tools/Deploy/gladios-deploy 技能，帮我自签并安装或更新最新版 GLaDiOS。首次签名即为主程序申请并保留「提高内存上限」，保留游戏、存档、设置与配对，登录与钥匙串授权由我完成，装完核对两项助手与 memoryLimit=true。',
-          note: '普通个人账号（7 天续签）与付费开发者团队（1 年有效期）均可在 Mac 上通过 Xcode 自动申请提高内存上限。',
+          id: 'repair-memory',
+          summary: '仅修复「提高内存上限」授权（不卸载、保存档）',
+          description:
+            '先只读核对，已授权只验收；沿用原版本、原团队与应用标识，保留存档、配对与两项助手。',
+          promptTemplate:
+            '请按 {AGENTS_URL} 修复已安装的 GLaDiOS 的「提高内存上限」权限。\n' +
+            '先只读核对，已授权只需验收。沿用原版本、签名工具、团队和应用标识，保留游戏、存档、配对、两个助手和已有权限，不要卸载。\n' +
+            '需要更新授权或覆盖安装时，先确认备份并征得我同意。完成后回读验证 runtime.memoryLimit=true。',
         },
         {
-          id: 'win-personal',
-          label: 'Windows · 普通账号',
-          badge: '无需 Mac',
-          summary: '在 Windows 电脑上使用免费普通 Apple 账号，配合内置离线 HTML 助手即可完成自签与提权。',
-          steps: [
-            '从 Releases 下载 *.Windows.zip 并右键「全部解压」（勿在压缩包内直接运行）。',
-            '打开 1-Start-Here.Windows.html（或 Tools/Deploy/gladios-deploy/Windows.html），选中同目录的 GLaDiOS.ipa。',
-            '生成待签副本后，使用支持申请「提高内存上限」的自签工具完成安装。',
-            '国区可用 AmneziaWG，也可使用 WireGuard 环回或 LocalDevVPN 开启本机 JIT，每 7 天用同账号续签。',
+          id: 'jit-only',
+          summary: '仅排查本机 JIT、配对或 VPN（不下载、不重签）',
+          description:
+            '跳过选包与签名，直接排查内置 VPN、国区 AmneziaWG、WireGuard 环回或 LocalDevVPN。',
+          promptTemplate:
+            '请按 {AGENTS_URL} 只排查我已安装的 GLaDiOS 本机 JIT。\n' +
+            '跳过下载、重签与重装，保留现有安装、配对和 VPN。\n' +
+            '先按界面指导排查，读取本机诊断前请先征得我同意。',
+        },
+      ],
+      checklistTitle: 'Agent 自动代劳与必查验收',
+      checklist: [
+        '自动判断 macOS / Windows，从 GitHub 公开拉取对应平台最新版（无需登录 GitHub）',
+        '严格比对 SHA256SUMS 校验和，自动解包并执行同版内置 gladios-deploy 技能',
+        '首次签名即为主程序申请「提高内存上限」，完整保留 JIT 助手与内存助手',
+        '自动回读或引导通过「设置 › 关于 GLaDiOS › 安装自检」确认 memoryLimit=true',
+        'Apple 登录、验证码、钥匙串授权、设备信任与配对文件始终留在你本机，不交给 Agent',
+      ],
+      manualTitle: '需要手动下载或查阅部署规范？',
+      manualNote:
+        '你可以直接阅读面向 Agent 的完整部署规范，或前往 GitHub Releases 获取未签名的原始发布包。',
+      releasesBtn: '前往 GitHub Releases',
+      agentsBtn: '查看 AGENTS.md',
+      accounts: [
+        {
+          id: 'personal',
+          label: '普通 Apple 账号',
+          badge: '免费 · 7 天续签',
+          subtitle: '无需购买付费开发者会员，到期前用同一账号续签即可。',
+          highlights: [
+            '首次签名即可申请提高内存上限',
+            '自动适配 Mac 与 Windows',
+            '国区可用 AmneziaWG / WireGuard 环回 JIT',
           ],
-          promptTitle: 'Coding Agent 提示词（Windows 普通账号）',
-          prompt:
-            '请按 Tools/Deploy/gladios-deploy/SKILL.md 与 references/windows.md 帮我在 Windows 上校验并准备普通 Apple 账号的 GLaDiOS 自签包。首次签名确保申请并保留「提高内存上限」，保留现有存档与配对，装完协助核对 memoryLimit=true。',
-          note: '切勿向任何第三方提供 Apple ID 密码、证书私钥或设备配对文件。',
+          promptTitle: 'Coding Agent 提示词 · 普通 Apple 账号',
+          promptTemplate:
+            '请按 {AGENTS_URL} 帮我自签并安装或更新最新版 GLaDiOS。\n' +
+            '自动判断我的电脑系统（macOS 或 Windows），拉取对应平台最新版安装包并严格校验 SHA-256。\n' +
+            '新装请用普通 Apple 账号（Personal Team）签名，更新或续签沿用原团队。\n' +
+            '首次签名即为主程序申请并保留「提高内存上限」，并保留 JIT 助手和内存助手。\n' +
+            '保留现有游戏、存档、设置、配对和已有权限。登录、钥匙串授权与设备信任由我本机完成。\n' +
+            '装完核对两个助手和启动回执 runtime.memoryLimit=true。未授权请协助修复，未经我同意不要降权安装。',
+          note: '任意免费 Apple 账号均适用（Mac 走 Xcode Personal Team，Windows 走支持提高内存上限的可信签名工具）。切勿把密码、验证码或配对文件发给 Agent。',
         },
         {
-          id: 'win-dev',
-          label: 'Windows · 开发者证书',
-          badge: '一年有效',
-          summary: '在 Windows x64 上直接使用当前用户证书库中的 Apple 开发者证书与描述文件完成签名。',
-          steps: [
-            '解压 *.Windows.zip 并用同版 SHA256SUMS 完成完整性校验。',
-            '准备包含「提高内存上限」与网络扩展授权的 Apple 描述文件与证书。',
-            '参考 Tools/Deploy/gladios-deploy/references/windows.md 或运行 scripts/deploy.py auto。',
-            '内置通道获批并完成配对后，即可在 GLaDiOS 内一键启用 JIT。',
+          id: 'developer',
+          label: 'Apple 开发者账号',
+          badge: '付费 · 1 年有效',
+          subtitle: '适用于已加入 Apple Developer Program 的账号，支持内置一键 JIT 通道。',
+          highlights: [
+            '提高内存上限 + 扩展虚拟地址空间',
+            '获批后支持内置 VPN 一键开启 JIT',
+            '自动适配 Mac 与 Windows',
           ],
-          note: '付费 Apple Developer Program 团队支持内置 JIT 通道，启动游戏时自动连接并在就绪后释放。',
-        },
-        {
-          id: 'jit',
-          label: '本机 JIT 与 VPN 排障',
-          badge: '无需重装',
-          summary: '已装好 GLaDiOS，只想排查配对文件、RSD 通道、AmneziaWG、WireGuard 或 StikDebug？直接走专项排障。',
-          steps: [
-            '在 GLaDiOS 内打开「设置 › JIT 与 VPN」，确认配对文件与当前 iOS 系统版本匹配。',
-            '具备网络扩展授权时优先使用内置通道；无内置 VPN 授权时，用「内置」JIT 助手配合 AmneziaWG / WireGuard 环回连接。',
-            '查阅 Tools/Deploy/gladios-deploy/references/jit.md 获取逐步排查与验证命令。',
-            '排障过程不会触碰游戏目录或存档数据。',
-          ],
-          note: '排查本机 JIT 与 VPN 问题无需卸载重装，也不会清除现有配对与存档。',
+          promptTitle: 'Coding Agent 提示词 · Apple 开发者账号',
+          promptTemplate:
+            '请按 {AGENTS_URL} 帮我自签并安装或更新最新版 GLaDiOS。\n' +
+            '自动判断我的电脑系统（macOS 或 Windows），拉取对应平台最新版安装包并严格校验 SHA-256。\n' +
+            '新装请用我的付费 Apple 开发者团队签名，更新或续签沿用原团队。\n' +
+            '首次签名即为主程序申请并保留「提高内存上限」，保留两个助手并按实际授权保留开发者扩展能力。\n' +
+            '保留现有游戏、存档、设置、配对和已有权限。登录、钥匙串授权与设备信任由我本机完成。\n' +
+            '装完核对两个助手和启动回执 runtime.memoryLimit=true。未授权请协助修复，未经我同意不要降权安装。',
+          note: '主程序与网络扩展获批并完成首次配对后，启动游戏即可通过内置通道自动开启 JIT。切勿向任何第三方提供密码、私钥或配对文件。',
         },
       ],
     },

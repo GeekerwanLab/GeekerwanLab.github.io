@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import WebGLCanvas from './components/WebGLCanvas.vue'
-import { MESSAGES, type Locale } from './i18n/messages'
+import { MESSAGES, type AccountType, type Locale } from './i18n/messages'
 
 const BASE_URL = import.meta.env.BASE_URL
 const LOGO_URL = `${BASE_URL}gladios.png`
+const AGENTS_DOC_PATH = `${BASE_URL}AGENTS.md`
+const AGENTS_FALLBACK_PUBLIC_URL = 'https://www.gladios.org/AGENTS.md'
 const SKILL_URL = `${BASE_URL}downloads/emulator-perf-triage.zip`
 const SKILL_FALLBACK_PUBLIC_URL =
   'https://www.gladios.org/downloads/emulator-perf-triage.zip'
@@ -17,13 +19,25 @@ python3 -B scripts/sync.py --profile graphics    # Mesa KosmicKrisp + DXMT + Mol
 
 const theme = ref<'dark' | 'light'>('dark')
 const locale = ref<Locale>('en')
-const activeTab = ref<'macos' | 'win-personal' | 'win-dev' | 'jit'>('macos')
+const activeAccount = ref<AccountType>('personal')
 const copiedKey = ref<string | null>(null)
+const agentsAbsoluteUrl = ref(AGENTS_FALLBACK_PUBLIC_URL)
 const skillAbsoluteUrl = ref(SKILL_FALLBACK_PUBLIC_URL)
 
 const t = computed(() => MESSAGES[locale.value])
-const currentTab = computed(
-  () => t.value.install.tabs.find((item) => item.id === activeTab.value) ?? t.value.install.tabs[0],
+const currentAccount = computed(
+  () =>
+    t.value.install.accounts.find((item) => item.id === activeAccount.value) ??
+    t.value.install.accounts[0],
+)
+const activeInstallPrompt = computed(() =>
+  currentAccount.value.promptTemplate.replaceAll('{AGENTS_URL}', agentsAbsoluteUrl.value),
+)
+const utilityPrompts = computed(() =>
+  t.value.install.utilities.map((item) => ({
+    ...item,
+    prompt: item.promptTemplate.replaceAll('{AGENTS_URL}', agentsAbsoluteUrl.value),
+  })),
 )
 const skillAgentPrompt = computed(() =>
   t.value.skill.agentPromptTemplate
@@ -77,6 +91,7 @@ onMounted(() => {
   const host = window.location.hostname
   const isLocal = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1'
   if (!isLocal && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+    agentsAbsoluteUrl.value = new URL(AGENTS_DOC_PATH, window.location.href).href
     skillAbsoluteUrl.value = new URL(SKILL_URL, window.location.href).href
   }
   const domTheme = document.documentElement.getAttribute('data-theme')
@@ -251,55 +266,122 @@ onMounted(() => {
         </div>
       </section>
 
-      <!-- Installation Guide -->
+      <!-- Installation Guide (Agent-First) -->
       <section id="install" class="section">
         <div class="container">
           <div class="eyebrow">{{ t.install.eyebrow }}</div>
           <h2 class="section-title">{{ t.install.title }}</h2>
           <p class="section-lead">{{ t.install.lead }}</p>
 
+          <div class="flow-strip">
+            <div v-for="step in t.install.flowSteps" :key="step.num" class="glass-card flow-step">
+              <span class="step-num mono">{{ step.num }}</span>
+              <div>
+                <h3 class="flow-title">{{ step.title }}</h3>
+                <p class="flow-desc">{{ step.desc }}</p>
+              </div>
+            </div>
+          </div>
+
           <div class="install-layout">
             <div class="glass-card install-main">
-              <div class="tab-bar" role="tablist">
+              <div class="account-picker-head">
+                <span class="picker-label mono">{{ t.install.accountPickerLabel }}</span>
+                <a :href="AGENTS_DOC_PATH" target="_blank" rel="noreferrer" class="agents-inline-link mono">
+                  {{ t.install.viewAgentsDoc }} ↗
+                </a>
+              </div>
+
+              <div class="account-grid" role="tablist" :aria-label="t.install.accountPickerLabel">
                 <button
-                  v-for="tab in t.install.tabs"
-                  :key="tab.id"
+                  v-for="acc in t.install.accounts"
+                  :key="acc.id"
                   type="button"
                   role="tab"
-                  :aria-selected="activeTab === tab.id"
-                  :class="['tab-btn', { active: activeTab === tab.id }]"
-                  @click="activeTab = tab.id"
+                  :aria-selected="activeAccount === acc.id"
+                  :class="['account-card', { active: activeAccount === acc.id }]"
+                  @click="activeAccount = acc.id"
                 >
-                  <span>{{ tab.label }}</span>
-                  <span class="tab-badge mono">{{ tab.badge }}</span>
+                  <div class="account-card-top">
+                    <span class="account-title">{{ acc.label }}</span>
+                    <span class="tab-badge mono">{{ acc.badge }}</span>
+                  </div>
+                  <p class="account-sub">{{ acc.subtitle }}</p>
+                  <div class="account-tags">
+                    <span v-for="hl in acc.highlights" :key="hl" class="account-tag">{{ hl }}</span>
+                  </div>
                 </button>
               </div>
 
               <div class="tab-body">
-                <p class="tab-summary">{{ currentTab.summary }}</p>
+                <div class="install-cta-bar">
+                  <button
+                    type="button"
+                    class="btn btn-primary"
+                    @click="copyText('install-' + currentAccount.id, activeInstallPrompt)"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    {{
+                      copiedKey === 'install-' + currentAccount.id
+                        ? t.install.copied
+                        : `${t.install.copyPromptPrimary} · ${currentAccount.label}`
+                    }}
+                  </button>
+                  <span class="agents-url-pill mono" :title="t.install.agentsUrlLabel">
+                    {{ agentsAbsoluteUrl }}
+                  </span>
+                </div>
 
-                <ol class="step-list">
-                  <li v-for="(step, idx) in currentTab.steps" :key="idx">
-                    <span class="step-num mono">0{{ idx + 1 }}</span>
-                    <span>{{ step }}</span>
-                  </li>
-                </ol>
-
-                <div v-if="currentTab.prompt" class="prompt-box">
+                <div class="prompt-box">
                   <div class="code-panel-head">
-                    <span class="mono">{{ currentTab.promptTitle }}</span>
+                    <span class="mono">{{ currentAccount.promptTitle }}</span>
                     <button
                       type="button"
                       class="copy-chip"
-                      @click="copyText('prompt-' + currentTab.id, currentTab.prompt!)"
+                      @click="copyText('install-' + currentAccount.id, activeInstallPrompt)"
                     >
-                      {{ copiedKey === 'prompt-' + currentTab.id ? t.install.copied : t.install.copyPrompt }}
+                      {{
+                        copiedKey === 'install-' + currentAccount.id
+                          ? t.install.copied
+                          : t.install.copyPromptShort
+                      }}
                     </button>
                   </div>
-                  <pre class="code-pre prompt-pre"><code>{{ currentTab.prompt }}</code></pre>
+                  <pre class="code-pre prompt-pre"><code>{{ activeInstallPrompt }}</code></pre>
                 </div>
 
-                <p class="tab-note">{{ currentTab.note }}</p>
+                <p class="tab-note">{{ currentAccount.note }}</p>
+
+                <div class="utilities-block">
+                  <span class="utilities-title mono">{{ t.install.utilitiesTitle }}</span>
+                  <div class="utilities-list">
+                    <details v-for="util in utilityPrompts" :key="util.id" class="utility-item">
+                      <summary class="utility-summary">
+                        <span>{{ util.summary }}</span>
+                        <span class="utility-chevron" aria-hidden="true">+</span>
+                      </summary>
+                      <div class="utility-body">
+                        <p class="utility-desc">{{ util.description }}</p>
+                        <div class="prompt-box utility-prompt-box">
+                          <div class="code-panel-head">
+                            <span class="mono">{{ util.summary }}</span>
+                            <button
+                              type="button"
+                              class="copy-chip"
+                              @click="copyText('util-' + util.id, util.prompt)"
+                            >
+                              {{ copiedKey === 'util-' + util.id ? t.install.copied : t.install.copyPromptShort }}
+                            </button>
+                          </div>
+                          <pre class="code-pre prompt-pre"><code>{{ util.prompt }}</code></pre>
+                        </div>
+                      </div>
+                    </details>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -312,22 +394,29 @@ onMounted(() => {
                 </li>
               </ul>
 
+              <div class="aside-divider"></div>
+
+              <div class="aside-manual">
+                <h4>{{ t.install.manualTitle }}</h4>
+                <p>{{ t.install.manualNote }}</p>
+              </div>
+
               <div class="aside-actions">
                 <a
-                  href="https://github.com/GeekerwanLab/GLaDiOS/releases"
-                  target="_blank"
-                  rel="noreferrer"
-                  class="btn btn-primary full-width"
-                >
-                  {{ t.install.releasesBtn }} ↗
-                </a>
-                <a
-                  href="https://github.com/GeekerwanLab/GLaDiOS/blob/main/Docs/%E9%83%A8%E7%BD%B2.md"
+                  :href="AGENTS_DOC_PATH"
                   target="_blank"
                   rel="noreferrer"
                   class="btn btn-secondary full-width"
                 >
-                  {{ t.install.docsBtn }} ↗
+                  {{ t.install.agentsBtn }} ↗
+                </a>
+                <a
+                  href="https://github.com/GeekerwanLab/GLaDiOS/releases"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="btn btn-ghost full-width"
+                >
+                  {{ t.install.releasesBtn }} ↗
                 </a>
               </div>
             </aside>
@@ -793,7 +882,35 @@ onMounted(() => {
   font-weight: 600;
 }
 
-/* Install */
+/* Install (Agent-First) */
+.flow-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.flow-step {
+  padding: 20px 22px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.flow-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.flow-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
 .install-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
@@ -805,73 +922,138 @@ onMounted(() => {
   overflow: hidden;
 }
 
-.tab-bar {
+.account-picker-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 16px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px 12px;
+}
+
+.picker-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.agents-inline-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-bright);
+}
+
+.agents-inline-link:hover {
+  text-decoration: underline;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0 24px 20px;
   border-bottom: 1px solid var(--border);
 }
 
-.tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: transparent;
+.account-card {
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
   border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
-  transition: all 0.18s ease;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 
-.tab-btn.active {
+.account-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.account-card.active {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--text);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.account-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .tab-badge {
   font-size: 10.5px;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
-.tab-btn.active .tab-badge {
+.account-card.active .tab-badge {
   background: var(--accent);
   color: #ffffff;
 }
 
-.tab-body {
-  padding: 26px;
-}
-
-.tab-summary {
-  margin: 0 0 22px;
-  font-size: 15px;
-  line-height: 1.65;
+.account-sub {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
-.step-list {
-  list-style: none;
-  margin: 0 0 24px;
-  padding: 0;
+.account-tags {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
 }
 
-.step-list li {
+.account-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text-muted);
+}
+
+.account-card.active .account-tag {
+  background: color-mix(in srgb, var(--bg) 42%, transparent);
+  color: var(--text);
+}
+
+.tab-body {
+  padding: 24px;
+}
+
+.install-cta-bar {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  font-size: 14.5px;
-  line-height: 1.6;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.agents-url-pill {
+  font-size: 11.5px;
+  color: var(--text-subtle);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
 }
 
 .step-num {
@@ -890,7 +1072,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .prompt-pre {
@@ -900,22 +1082,112 @@ onMounted(() => {
 
 .tab-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.8px;
   color: var(--text-subtle);
   line-height: 1.6;
+}
+
+.utilities-block {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.utilities-title {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  margin-bottom: 10px;
+}
+
+.utilities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.utility-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 48%, transparent);
+  overflow: hidden;
+}
+
+.utility-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.utility-summary::-webkit-details-marker {
+  display: none;
+}
+
+.utility-chevron {
+  font-size: 16px;
+  color: var(--accent-bright);
+  transition: transform 0.18s ease;
+}
+
+.utility-item[open] .utility-chevron {
+  transform: rotate(45deg);
+}
+
+.utility-body {
+  padding: 0 16px 14px;
+}
+
+.utility-desc {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.utility-prompt-box {
+  margin-bottom: 0;
 }
 
 .install-aside {
   padding: 26px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .install-aside h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
+}
+
+.aside-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+.aside-manual h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.aside-manual p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
 }
 
 .check-list {
@@ -1160,6 +1432,7 @@ onMounted(() => {
 @media (max-width: 960px) {
   .hero-grid,
   .bento-grid,
+  .flow-strip,
   .install-layout,
   .skill-showcase,
   .footer-grid {
@@ -1185,6 +1458,7 @@ onMounted(() => {
 
 @media (max-width: 600px) {
   .repo-grid,
+  .account-grid,
   .skill-meta-grid {
     grid-template-columns: 1fr;
   }
