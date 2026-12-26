@@ -1,0 +1,24 @@
+name: Build Website
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify skill archive SHA-256 in dist/
+        run: |
+          echo "838902edb95c96436c515640ca9fe5080550954db73bed6dbfada2d3d3a9e14e  dist/downloads/emulator-perf-triage.zip" | sha256sum -c -
