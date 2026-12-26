@@ -1,6 +1,6 @@
-# GLaDiOS Official Website (`gladios-website`)
+# GLaDiOS Official Website (`GeekerwanLab.github.io`)
 
-Static official website for **GLaDiOS** (*Games Launcher and Desktop games on iOS*), built with **Vue 3 + TypeScript + Vite** and a custom **WebGL2 GLSL dynamic geometry engine**.
+Official static website for **GLaDiOS** (*Games Launcher and Desktop games on iOS*), built with **Vue 3 + TypeScript + Vite** and a custom **WebGL2 GLSL dynamic geometry engine**, auto-deployed to **GitHub Pages** (`https://geekerwanlab.github.io/`).
 
 ## Features
 
