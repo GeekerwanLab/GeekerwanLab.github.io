@@ -7,7 +7,7 @@ const BASE_URL = import.meta.env.BASE_URL
 const LOGO_URL = `${BASE_URL}gladios.png`
 const SKILL_URL = `${BASE_URL}downloads/emulator-perf-triage.zip`
 const SKILL_FALLBACK_PUBLIC_URL =
-  'https://geekerwanlab.github.io/downloads/emulator-perf-triage.zip'
+  'https://www.gladios.org/downloads/emulator-perf-triage.zip'
 const SKILL_SHA256 = '838902edb95c96436c515640ca9fe5080550954db73bed6dbfada2d3d3a9e14e'
 const SKILL_SIZE = '43 KB'
 const SYNC_SNIPPET = `git clone https://github.com/GeekerwanLab/GLaDiOS.git && cd GLaDiOS
