@@ -19,236 +19,96 @@ watch(
   },
 )
 
-const VS_SRC = `#version 300 es
+// Shader 1: Crisp WebGL2 line & geometric shard renderer (NDC pixel-mapped)
+const LINE_VS = `#version 300 es
 precision highp float;
-out vec2 vUv;
-void main() {
-  // Single full-screen triangle covering [-1, 1]
-  vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
-  vUv = pos * 0.5 + 0.5;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`
-
-const FS_SRC = `#version 300 es
-precision highp float;
-
-in vec2 vUv;
+layout(location = 0) in vec2 aPos;   // pixel coords
+layout(location = 1) in vec4 aColor; // rgba
 
 uniform vec2 uRes;
-uniform float uTime;
-uniform float uTheme;    // 0.0 = dark, 1.0 = light
-uniform vec2 uMouse;     // smoothed [-1, 1]
-uniform float uScroll;   // [0, 1] scroll fade
-
-out vec4 outColor;
-
-mat2 rot(float a) {
-  float c = cos(a), s = sin(a);
-  return mat2(c, -s, s, c);
-}
-
-// Sculpted (2,3) trefoil / Mobius torus-knot SDF with CNC-machined longitudinal flutes
-// Zero polygons, zero backface bleed-through, infinitely smooth curvature.
-vec2 mapScene(vec3 p) {
-  // Slow sculptural rotation + subtle cursor parallax
-  p.xz *= rot(uTime * 0.24 + uMouse.x * 0.42);
-  p.yz *= rot(0.32 + sin(uTime * 0.19) * 0.18 + uMouse.y * 0.28);
-
-  // Polar sweep around major ring
-  float rMajor = 1.02;
-  float phi = atan(p.z, p.x);
-  vec2 q = vec2(length(p.xz) - rMajor, p.y);
-
-  // 3/2 Mobius twist along major angle (creates interlocking continuous 3-lobe ribbon)
-  float twist = phi * 1.5 + uTime * 0.32;
-  vec2 qt = rot(twist) * q;
-
-  // Split cross-section into twin braided strands that weave continuously
-  float braid = 0.27 + 0.03 * sin(phi * 3.0 - uTime * 0.6);
-  vec2 dStrandA = qt - vec2(braid, 0.0);
-  vec2 dStrandB = qt + vec2(braid, 0.0);
-
-  // Elongated architectural chamfered ribbon cross-section (squircle / machined bar)
-  vec2 sA = abs(dStrandA) / vec2(0.165, 0.115);
-  float rA = (pow(pow(sA.x, 4.0) + pow(sA.y, 4.0), 0.25) - 1.0) * 0.115;
-
-  vec2 sB = abs(dStrandB) / vec2(0.165, 0.115);
-  float rB = (pow(pow(sB.x, 4.0) + pow(sB.y, 4.0), 0.25) - 1.0) * 0.115;
-
-  // Subtle precision machined grooves along the ribbon
-  float angleA = atan(dStrandA.y, dStrandA.x);
-  float angleB = atan(dStrandB.y, dStrandB.x);
-  float fluteA = sin(angleA * 6.0) * 0.0045;
-  float fluteB = sin(angleB * 6.0) * 0.0045;
-
-  float dRibbon = min(rA + fluteA, rB + fluteB);
-
-  // Inner floating precision halo ring (thin machined accent band)
-  vec3 pr = p;
-  pr.xy *= rot(-uTime * 0.35);
-  pr.yz *= rot(1.12);
-  vec2 qr = vec2(length(pr.xz) - 1.56, pr.y);
-  float dRing = length(qr) - 0.018;
-
-  // Return (signed distance, material id: 0 = braided sculpture, 1 = ember ring)
-  return (dRibbon < dRing) ? vec2(dRibbon * 0.72, 0.0) : vec2(dRing * 0.85, 1.0);
-}
-
-vec3 calcNormal(vec3 p) {
-  const float e = 0.0018;
-  vec2 h = vec2(e, -e);
-  return normalize(
-    h.xyy * mapScene(p + h.xyy).x +
-    h.yyx * mapScene(p + h.yyx).x +
-    h.yxy * mapScene(p + h.yxy).x +
-    h.xxx * mapScene(p + h.xxx).x
-  );
-}
-
-float calcAO(vec3 p, vec3 n) {
-  float occ = 0.0;
-  float w = 1.0;
-  for (int i = 1; i <= 4; i++) {
-    float h = 0.055 * float(i);
-    float d = mapScene(p + n * h).x;
-    occ += (h - d) * w;
-    w *= 0.62;
-  }
-  return clamp(1.0 - occ * 2.2, 0.15, 1.0);
-}
+out vec4 vColor;
 
 void main() {
-  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
-  float aspect = uRes.x / max(uRes.y, 1.0);
-  bool isDesktop = aspect > 1.12;
-
-  // Position sculpture cleanly on the right on desktop, clear of navbar & hero text
-  vec2 anchor = isDesktop
-    ? vec2(0.56 + uScroll * 0.18, -0.04 + uScroll * 0.08)
-    : vec2(0.0, -0.18 + uScroll * 0.14);
-
-  vec2 p2 = uv - anchor;
-
-  // Subtle architectural engineering dot-grid in hero space
-  vec2 gridUv = (gl_FragCoord.xy / 44.0);
-  vec2 gridCell = fract(gridUv) - 0.5;
-  float dotMask = smoothstep(0.06, 0.02, length(gridCell));
-  float gridFalloff = smoothstep(1.05, 0.18, length(p2)) * (1.0 - smoothstep(0.0, 0.65, uScroll));
-
-  // Camera setup (slightly further back so the silhouette stays refined & uncrowded)
-  vec3 ro = vec3(0.0, 0.0, isDesktop ? 4.85 : 5.35);
-  vec3 rd = normalize(vec3(p2, -1.78));
-
-  // Raymarch with bounding-sphere early exit for ultra-fast 60fps performance
-  float t = 0.0;
-  float hit = -1.0;
-  float matId = 0.0;
-  float minGlow = 1e5;
-
-  // Bounding sphere radius 1.85 around origin
-  float b = dot(ro, rd);
-  float c = dot(ro, ro) - 1.92 * 1.92;
-  float disc = b * b - c;
-
-  if (disc > 0.0) {
-    float tStart = max(0.0, -b - sqrt(disc));
-    float tEnd = min(8.0, -b + sqrt(disc));
-    t = tStart;
-    for (int i = 0; i < 64; i++) {
-      vec3 pos = ro + rd * t;
-      vec2 res = mapScene(pos);
-      minGlow = min(minGlow, res.x);
-      if (res.x < 0.0014) {
-        hit = t;
-        matId = res.y;
-        break;
-      }
-      t += res.x;
-      if (t > tEnd) break;
-    }
-  }
-
-  // Smooth visibility envelope: fade quickly when scrolling past Hero + protect top navbar & left hero text
-  float scrollVis = 1.0 - smoothstep(0.0, 0.62, uScroll) * 0.94;
-  float topSafe = smoothstep(0.50, 0.28, uv.y);
-  float leftSafe = isDesktop ? smoothstep(-0.14, 0.22, uv.x) : 1.0;
-  float visibility = scrollVis * topSafe * leftSafe;
-
-  // Ambient soft studio ember aura behind the sculpture (low-key, never glaring)
-  float aura = exp(-length(p2) * 2.6);
-  vec3 darkAura = vec3(1.0, 0.40, 0.09) * aura * 0.09 + vec3(0.30, 0.48, 0.95) * exp(-length(p2 + vec2(0.35, -0.25)) * 2.8) * 0.04;
-  vec3 lightAura = vec3(0.92, 0.38, 0.08) * aura * 0.06;
-  vec3 bgGlow = mix(darkAura, lightAura, uTheme) * visibility;
-
-  // Subtle dot grid color
-  vec3 gridCol = mix(vec3(1.0, 0.60, 0.36), vec3(0.20, 0.24, 0.32), uTheme);
-  float gridAlpha = dotMask * gridFalloff * mix(0.13, 0.09, uTheme) * topSafe;
-
-  if (hit > 0.0) {
-    vec3 pos = ro + rd * hit;
-    vec3 N = calcNormal(pos);
-    vec3 V = -rd;
-    float ao = calcAO(pos, N);
-
-    // Three-point low-key studio lighting
-    vec3 Lkey = normalize(vec3(2.4, 3.0, 3.6));
-    vec3 Lrim = normalize(vec3(-2.8, -1.2, 1.4));
-    vec3 Lfill = normalize(vec3(0.4, -2.5, 2.2));
-
-    float diffKey = max(dot(N, Lkey), 0.0);
-    float diffRim = max(dot(N, Lrim), 0.0);
-    float diffFill = max(dot(N, Lfill), 0.0);
-
-    vec3 Hkey = normalize(Lkey + V);
-    vec3 Hrim = normalize(Lrim + V);
-    float specKey = pow(max(dot(N, Hkey), 0.0), 72.0);
-    float specSoft = pow(max(dot(N, Hkey), 0.0), 16.0);
-    float specRim = pow(max(dot(N, Hrim), 0.0), 32.0);
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-
-    // Subtle reflection sweep
-    vec3 R = reflect(-V, N);
-    float envGrad = smoothstep(-0.6, 0.85, R.y);
-
-    vec3 col;
-    if (matId < 0.5) {
-      // Sculpted braided ribbon — restrained obsidian-titanium luxury finish
-      vec3 darkMetal = mix(vec3(0.032, 0.038, 0.054), vec3(0.10, 0.115, 0.155), envGrad) * (0.42 + 0.58 * diffKey);
-      vec3 darkRimCol = mix(vec3(0.95, 0.36, 0.07), vec3(1.0, 0.62, 0.24), envGrad);
-      vec3 darkFinal = darkMetal * ao
-        + vec3(0.85, 0.90, 0.98) * specKey * 0.44
-        + vec3(0.36, 0.50, 0.85) * diffFill * 0.10 * ao
-        + darkRimCol * (fresnel * 0.68 + diffRim * 0.18 + specRim * 0.24);
-
-      vec3 lightMetal = mix(vec3(0.24, 0.27, 0.33), vec3(0.48, 0.52, 0.59), envGrad) * (0.48 + 0.52 * diffKey);
-      vec3 lightRimCol = mix(vec3(0.86, 0.30, 0.05), vec3(0.96, 0.50, 0.14), envGrad);
-      vec3 lightFinal = lightMetal * ao
-        + vec3(0.98, 0.97, 0.95) * (specKey * 0.52 + specSoft * 0.12)
-        + lightRimCol * (fresnel * 0.58 + diffRim * 0.18 + specRim * 0.22);
-
-      col = mix(darkFinal, lightFinal, uTheme);
-    } else {
-      // Precision low-key ember accent ring
-      vec3 ember = mix(vec3(0.85, 0.36, 0.09), vec3(1.0, 0.64, 0.30), fresnel + specKey * 0.45);
-      vec3 lightEmber = mix(vec3(0.78, 0.28, 0.04), vec3(0.94, 0.50, 0.16), fresnel + specKey * 0.4);
-      col = mix(ember, lightEmber, uTheme) * (0.52 + 0.32 * diffKey);
-    }
-
-    // Tone-map softly (ACES-inspired curve)
-    col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-    col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-
-    outColor = vec4(col, visibility);
-  } else {
-    float edgeHalo = (minGlow < 1.0) ? exp(-max(minGlow, 0.0) * 16.0) * 0.14 * visibility : 0.0;
-    vec3 haloCol = mix(vec3(0.95, 0.40, 0.10), vec3(0.88, 0.34, 0.07), uTheme) * edgeHalo;
-    vec3 finalBg = bgGlow + haloCol + gridCol * gridAlpha;
-    float alpha = clamp(length(bgGlow) * 2.0 + edgeHalo + gridAlpha, 0.0, 0.72);
-    outColor = vec4(finalBg, alpha);
-  }
+  vec2 ndc = (aPos / uRes) * 2.0 - 1.0;
+  ndc.y = -ndc.y;
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  vColor = aColor;
 }
 `
+
+const LINE_FS = `#version 300 es
+precision highp float;
+in vec4 vColor;
+out vec4 outColor;
+void main() {
+  outColor = vColor;
+}
+`
+
+// Shader 2: Crisp anti-aliased point / diamond nodes
+const POINT_VS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 aPos;
+layout(location = 1) in float aSize;
+layout(location = 2) in vec4 aColor;
+
+uniform vec2 uRes;
+out vec4 vColor;
+
+void main() {
+  vec2 ndc = (aPos / uRes) * 2.0 - 1.0;
+  ndc.y = -ndc.y;
+  gl_Position = vec4(ndc, 0.0, 1.0);
+  gl_PointSize = aSize;
+  vColor = aColor;
+}
+`
+
+const POINT_FS = `#version 300 es
+precision highp float;
+in vec4 vColor;
+out vec4 outColor;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  // Crisp rotated diamond / square SDF
+  float d = abs(p.x) + abs(p.y);
+  float alpha = 1.0 - smoothstep(0.68, 1.0, d);
+  if (alpha <= 0.01) discard;
+  outColor = vec4(vColor.rgb, vColor.a * alpha);
+}
+`
+
+interface NodePt {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  baseVx: number
+  baseVy: number
+  kind: number // 0 = dot, 1 = crosshair, 2 = mini hexagon/diamond
+  phase: number
+  energy: number // boosted on click impulse
+}
+
+interface Ripple {
+  x: number
+  y: number
+  age: number
+  maxAge: number
+  maxRadius: number
+  sides: number
+  rot: number
+}
+
+interface Spark {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  age: number
+  maxAge: number
+  len: number
+}
 
 function compileShader(ctx: WebGL2RenderingContext, type: number, src: string): WebGLShader {
   const s = ctx.createShader(type)!
@@ -260,89 +120,427 @@ function compileShader(ctx: WebGL2RenderingContext, type: number, src: string): 
   return s
 }
 
+function createProgram(ctx: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
+  const p = ctx.createProgram()!
+  ctx.attachShader(p, compileShader(ctx, ctx.VERTEX_SHADER, vs))
+  ctx.attachShader(p, compileShader(ctx, ctx.FRAGMENT_SHADER, fs))
+  ctx.linkProgram(p)
+  if (!ctx.getProgramParameter(p, ctx.LINK_STATUS)) {
+    throw new Error(ctx.getProgramInfoLog(p) || 'Program link error')
+  }
+  return p
+}
+
 let cleanupListeners: (() => void) | null = null
 
 onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
-  gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' })
+  gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' })
   if (!gl) return
 
   const ctx = gl
-  const prog = ctx.createProgram()!
-  ctx.attachShader(prog, compileShader(ctx, ctx.VERTEX_SHADER, VS_SRC))
-  ctx.attachShader(prog, compileShader(ctx, ctx.FRAGMENT_SHADER, FS_SRC))
-  ctx.linkProgram(prog)
-  if (!ctx.getProgramParameter(prog, ctx.LINK_STATUS)) {
-    throw new Error(ctx.getProgramInfoLog(prog) || 'Program link error')
-  }
+  const lineProg = createProgram(ctx, LINE_VS, LINE_FS)
+  const pointProg = createProgram(ctx, POINT_VS, POINT_FS)
 
-  const vao = ctx.createVertexArray()!
-  const uRes = ctx.getUniformLocation(prog, 'uRes')
-  const uTime = ctx.getUniformLocation(prog, 'uTime')
-  const uTheme = ctx.getUniformLocation(prog, 'uTheme')
-  const uMouse = ctx.getUniformLocation(prog, 'uMouse')
-  const uScroll = ctx.getUniformLocation(prog, 'uScroll')
+  const uLineRes = ctx.getUniformLocation(lineProg, 'uRes')
+  const uPointRes = ctx.getUniformLocation(pointProg, 'uRes')
 
-  let mouseX = 0
-  let mouseY = 0
-  let smoothX = 0
-  let smoothY = 0
-  let scrollY = window.scrollY
+  // Dynamic buffers (pre-allocated, zero GC churn per frame)
+  const MAX_LINE_VERTS = 16000
+  const lineData = new Float32Array(MAX_LINE_VERTS * 6) // x, y, r, g, b, a
+  const lineVao = ctx.createVertexArray()!
+  const lineBuf = ctx.createBuffer()!
+  ctx.bindVertexArray(lineVao)
+  ctx.bindBuffer(ctx.ARRAY_BUFFER, lineBuf)
+  ctx.bufferData(ctx.ARRAY_BUFFER, lineData.byteLength, ctx.DYNAMIC_DRAW)
+  ctx.enableVertexAttribArray(0)
+  ctx.vertexAttribPointer(0, 2, ctx.FLOAT, false, 24, 0)
+  ctx.enableVertexAttribArray(1)
+  ctx.vertexAttribPointer(1, 4, ctx.FLOAT, false, 24, 8)
+
+  const MAX_POINTS = 512
+  const pointData = new Float32Array(MAX_POINTS * 7) // x, y, size, r, g, b, a
+  const pointVao = ctx.createVertexArray()!
+  const pointBuf = ctx.createBuffer()!
+  ctx.bindVertexArray(pointVao)
+  ctx.bindBuffer(ctx.ARRAY_BUFFER, pointBuf)
+  ctx.bufferData(ctx.ARRAY_BUFFER, pointData.byteLength, ctx.DYNAMIC_DRAW)
+  ctx.enableVertexAttribArray(0)
+  ctx.vertexAttribPointer(0, 2, ctx.FLOAT, false, 28, 0)
+  ctx.enableVertexAttribArray(1)
+  ctx.vertexAttribPointer(1, 1, ctx.FLOAT, false, 28, 8)
+  ctx.enableVertexAttribArray(2)
+  ctx.vertexAttribPointer(2, 4, ctx.FLOAT, false, 28, 12)
+  ctx.bindVertexArray(null)
+
+  let width = 1
+  let height = 1
+  let dpr = 1
   let paused = false
+  let pointerX = -9999
+  let pointerY = -9999
+  let pointerActive = false
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  const onMove = (e: MouseEvent) => {
-    mouseX = (e.clientX / window.innerWidth) * 2 - 1
-    mouseY = (e.clientY / window.innerHeight) * 2 - 1
+  const nodes: NodePt[] = []
+  const ripples: Ripple[] = []
+  const sparks: Spark[] = []
+
+  function seedNodes() {
+    nodes.length = 0
+    const count = Math.min(76, Math.max(36, Math.floor((width * height) / 26000)))
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2
+      const spd = (0.14 + Math.random() * 0.28) * (reducedMotion ? 0.15 : 1.0)
+      const kindRoll = Math.random()
+      nodes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        baseVx: Math.cos(ang) * spd,
+        baseVy: Math.sin(ang) * spd,
+        kind: kindRoll > 0.8 ? 2 : kindRoll > 0.56 ? 1 : 0,
+        phase: Math.random() * Math.PI * 2,
+        energy: 0,
+      })
+    }
   }
-  const onScroll = () => {
-    scrollY = window.scrollY
+
+  function triggerClickEffect(clientX: number, clientY: number) {
+    const x = clientX * dpr
+    const y = clientY * dpr
+
+    // Dual concentric geometric shockwaves (octagon + crisp circle)
+    ripples.push({
+      x,
+      y,
+      age: 0,
+      maxAge: 0.95,
+      maxRadius: Math.min(width, height) * 0.28,
+      sides: 8,
+      rot: Math.PI / 8,
+    })
+    ripples.push({
+      x,
+      y,
+      age: -0.08,
+      maxAge: 1.15,
+      maxRadius: Math.min(width, height) * 0.38,
+      sides: 48,
+      rot: 0,
+    })
+
+    // Radial kinetic ticks / geometric vector sparks
+    const sparkCount = reducedMotion ? 8 : 16
+    for (let i = 0; i < sparkCount; i++) {
+      const a = (i / sparkCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.18
+      const speed = (2.6 + Math.random() * 4.4) * dpr
+      sparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        age: 0,
+        maxAge: 0.45 + Math.random() * 0.35,
+        len: (8 + Math.random() * 14) * dpr,
+      })
+    }
+
+    // Elastic shockwave impulse to nearby floating geometric nodes
+    const influence = 340 * dpr
+    for (const n of nodes) {
+      const dx = n.x - x
+      const dy = n.y - y
+      const dist = Math.hypot(dx, dy)
+      if (dist < influence && dist > 1) {
+        const falloff = 1 - dist / influence
+        const impulse = falloff * falloff * 5.2 * dpr
+        n.vx += (dx / dist) * impulse
+        n.vy += (dy / dist) * impulse
+        n.energy = Math.min(1.0, n.energy + falloff * 1.15)
+      }
+    }
+  }
+
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    width = Math.max(1, Math.floor(canvas.clientWidth * dpr))
+    height = Math.max(1, Math.floor(canvas.clientHeight * dpr))
+    canvas.width = width
+    canvas.height = height
+    ctx.viewport(0, 0, width, height)
+    if (nodes.length === 0) seedNodes()
+  }
+
+  const onMove = (e: PointerEvent) => {
+    pointerX = e.clientX * dpr
+    pointerY = e.clientY * dpr
+    pointerActive = true
+  }
+  const onLeave = () => {
+    pointerActive = false
+  }
+  const onDown = (e: PointerEvent) => {
+    pointerX = e.clientX * dpr
+    pointerY = e.clientY * dpr
+    pointerActive = true
+    triggerClickEffect(e.clientX, e.clientY)
   }
   const onVis = () => {
     paused = document.hidden
   }
-  const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-    canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr))
-    canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr))
-    ctx.viewport(0, 0, canvas.width, canvas.height)
-  }
 
-  window.addEventListener('mousemove', onMove, { passive: true })
-  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('pointermove', onMove, { passive: true })
+  window.addEventListener('pointerleave', onLeave, { passive: true })
+  window.addEventListener('pointerdown', onDown, { passive: true })
   window.addEventListener('resize', resize, { passive: true })
   document.addEventListener('visibilitychange', onVis)
   resize()
 
   cleanupListeners = () => {
-    window.removeEventListener('mousemove', onMove)
-    window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerleave', onLeave)
+    window.removeEventListener('pointerdown', onDown)
     window.removeEventListener('resize', resize)
     document.removeEventListener('visibilitychange', onVis)
   }
 
-  const start = performance.now()
+  let lVerts = 0
+  let pCount = 0
+
+  function pushLine(x1: number, y1: number, x2: number, y2: number, r: number, g: number, b: number, a: number) {
+    if (lVerts + 2 > MAX_LINE_VERTS || a <= 0.004) return
+    let o = lVerts * 6
+    lineData[o++] = x1; lineData[o++] = y1; lineData[o++] = r; lineData[o++] = g; lineData[o++] = b; lineData[o++] = a
+    lineData[o++] = x2; lineData[o++] = y2; lineData[o++] = r; lineData[o++] = g; lineData[o++] = b; lineData[o++] = a
+    lVerts += 2
+  }
+
+  function pushPolygon(cx: number, cy: number, radius: number, sides: number, rot: number, r: number, g: number, b: number, a: number) {
+    if (a <= 0.004 || radius <= 0.5) return
+    for (let i = 0; i < sides; i++) {
+      const a0 = rot + (i / sides) * Math.PI * 2
+      const a1 = rot + ((i + 1) / sides) * Math.PI * 2
+      pushLine(
+        cx + Math.cos(a0) * radius,
+        cy + Math.sin(a0) * radius,
+        cx + Math.cos(a1) * radius,
+        cy + Math.sin(a1) * radius,
+        r, g, b, a,
+      )
+    }
+  }
+
+  function pushCross(cx: number, cy: number, arm: number, rot: number, r: number, g: number, b: number, a: number) {
+    const c = Math.cos(rot) * arm
+    const s = Math.sin(rot) * arm
+    pushLine(cx - c, cy - s, cx + c, cy + s, r, g, b, a)
+    pushLine(cx + s, cy - c, cx - s, cy + c, r, g, b, a)
+  }
+
+  function pushPoint(x: number, y: number, size: number, r: number, g: number, b: number, a: number) {
+    if (pCount >= MAX_POINTS || a <= 0.004) return
+    let o = pCount * 7
+    pointData[o++] = x; pointData[o++] = y; pointData[o++] = size
+    pointData[o++] = r; pointData[o++] = g; pointData[o++] = b; pointData[o++] = a
+    pCount++
+  }
+
+  let lastTime = performance.now()
   const render = (now: number) => {
     rafId = requestAnimationFrame(render)
-    if (paused) return
+    if (paused) {
+      lastTime = now
+      return
+    }
 
-    const t = reducedMotion ? 1.2 : (now - start) * 0.001
-    smoothX += (mouseX - smoothX) * 0.045
-    smoothY += (mouseY - smoothY) * 0.045
-    currentTheme += (targetTheme - currentTheme) * 0.08
-    const scrollProgress = Math.min(scrollY / 720, 1.0)
+    const dt = Math.min(0.05, (now - lastTime) * 0.001)
+    lastTime = now
+    const t = now * 0.001
+    currentTheme += (targetTheme - currentTheme) * 0.09
 
+    // Theme palettes (smooth dark <-> light interpolation)
+    const lr = 0.56 * (1 - currentTheme) + 0.12 * currentTheme
+    const lg = 0.64 * (1 - currentTheme) + 0.15 * currentTheme
+    const lb = 0.76 * (1 - currentTheme) + 0.22 * currentTheme
+
+    const ar = 1.0 * (1 - currentTheme) + 0.88 * currentTheme
+    const ag = 0.44 * (1 - currentTheme) + 0.32 * currentTheme
+    const ab = 0.12 * (1 - currentTheme) + 0.04 * currentTheme
+
+    lVerts = 0
+    pCount = 0
+
+    // 1. Subtle architectural framing lines (right-side drafting accents, super low contrast)
+    const frameAlpha = 0.055 * (1 - currentTheme) + 0.06 * currentTheme
+    const gridStep = Math.round(96 * dpr)
+    for (let x = gridStep; x < width; x += gridStep) {
+      const bias = x > width * 0.52 ? 1.0 : 0.35
+      pushLine(x, 0, x, height, lr, lg, lb, frameAlpha * bias)
+    }
+    for (let y = gridStep; y < height; y += gridStep) {
+      pushLine(width * 0.48, y, width, y, lr, lg, lb, frameAlpha * 0.7)
+    }
+
+    // 2. Slow-drifting monumental wireframe corner geometry (right side of viewport, pure hairlines)
+    const geoCx = width * 0.82
+    const geoCy = height * 0.36
+    const geoR = Math.min(width, height) * 0.24
+    const geoRot = reducedMotion ? 0.3 : t * 0.07
+    pushPolygon(geoCx, geoCy, geoR, 6, geoRot, lr, lg, lb, 0.09)
+    pushPolygon(geoCx, geoCy, geoR * 0.68, 6, -geoRot * 1.4, ar, ag, ab, 0.11)
+    pushPolygon(geoCx, geoCy, geoR * 1.24, 3, geoRot * 0.55, lr, lg, lb, 0.055)
+    pushCross(geoCx, geoCy, 14 * dpr, geoRot * 0.5, ar, ag, ab, 0.24)
+
+    // 3. Update & render floating abstract nodes + proximity constellation lines
+    const linkDist = 175 * dpr
+    const cursorDist = 210 * dpr
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i]
+      // Gently relax kinetic impulse back toward calm drift velocity
+      n.vx += (n.baseVx - n.vx) * Math.min(1, dt * 2.8)
+      n.vy += (n.baseVy - n.vy) * Math.min(1, dt * 2.8)
+      n.energy = Math.max(0, n.energy - dt * 1.25)
+
+      if (pointerActive && !reducedMotion) {
+        const dx = pointerX - n.x
+        const dy = pointerY - n.y
+        const dist = Math.hypot(dx, dy)
+        if (dist < cursorDist && dist > 18 * dpr) {
+          const pull = (1 - dist / cursorDist) * 0.08
+          n.x += (dx / dist) * pull * dpr
+          n.y += (dy / dist) * pull * dpr
+        }
+      }
+
+      n.x += n.vx * (dt * 60)
+      n.y += n.vy * (dt * 60)
+
+      // Soft wrap around viewport margin
+      const pad = 40 * dpr
+      if (n.x < -pad) n.x = width + pad
+      else if (n.x > width + pad) n.x = -pad
+      if (n.y < -pad) n.y = height + pad
+      else if (n.y > height + pad) n.y = -pad
+
+      // Constellation connections
+      for (let j = i + 1; j < nodes.length; j++) {
+        const m = nodes[j]
+        const dx = n.x - m.x
+        const dy = n.y - m.y
+        const d2 = dx * dx + dy * dy
+        if (d2 < linkDist * linkDist) {
+          const dist = Math.sqrt(d2)
+          const f = 1 - dist / linkDist
+          const boost = Math.max(n.energy, m.energy)
+          const cr = lr * (1 - boost) + ar * boost
+          const cg = lg * (1 - boost) + ag * boost
+          const cb = lb * (1 - boost) + ab * boost
+          const baseA = (0.13 + boost * 0.42) * f * f
+          pushLine(n.x, n.y, m.x, m.y, cr, cg, cb, baseA)
+        }
+      }
+
+      // Cursor tether line
+      if (pointerActive) {
+        const dx = pointerX - n.x
+        const dy = pointerY - n.y
+        const dist = Math.hypot(dx, dy)
+        if (dist < cursorDist) {
+          const f = 1 - dist / cursorDist
+          pushLine(n.x, n.y, pointerX, pointerY, ar, ag, ab, f * f * 0.34)
+        }
+      }
+
+      // Render individual abstract geometric glyph
+      const e = n.energy
+      const nr = lr * (1 - e) + ar * e
+      const ng = lg * (1 - e) + ag * e
+      const nb = lb * (1 - e) + ab * e
+      if (n.kind === 2) {
+        const rad = (5.5 + e * 5.0) * dpr
+        pushPolygon(n.x, n.y, rad, 4, t * 0.4 + n.phase, nr, ng, nb, 0.24 + e * 0.55)
+      } else if (n.kind === 1) {
+        pushCross(n.x, n.y, (4.2 + e * 3.5) * dpr, n.phase, nr, ng, nb, 0.22 + e * 0.55)
+      } else {
+        pushPoint(n.x, n.y, (3.2 + e * 4.2) * dpr, nr, ng, nb, 0.34 + e * 0.6)
+      }
+    }
+
+    // Subtle cursor precision reticle
+    if (pointerActive) {
+      pushPolygon(pointerX, pointerY, 16 * dpr, 4, t * 0.6, ar, ag, ab, 0.24)
+      pushCross(pointerX, pointerY, 5 * dpr, 0, ar, ag, ab, 0.35)
+    }
+
+    // 4. Click-triggered expanding geometric ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i]
+      rp.age += dt
+      if (rp.age >= rp.maxAge) {
+        ripples.splice(i, 1)
+        continue
+      }
+      if (rp.age < 0) continue
+      const p = rp.age / rp.maxAge
+      const eased = 1 - Math.pow(1 - p, 3)
+      const rad = 10 * dpr + eased * rp.maxRadius
+      const alpha = (1 - p) * (1 - p) * 0.72
+      pushPolygon(rp.x, rp.y, rad, rp.sides, rp.rot + p * 0.45, ar, ag, ab, alpha)
+      // Inner echo ticks
+      if (rp.sides === 8) {
+        pushCross(rp.x, rp.y, (8 + eased * 18) * dpr, p * 0.9, ar, ag, ab, alpha * 0.65)
+      }
+    }
+
+    // 5. Click-triggered radial geometric vector sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i]
+      sp.age += dt
+      if (sp.age >= sp.maxAge) {
+        sparks.splice(i, 1)
+        continue
+      }
+      const p = sp.age / sp.maxAge
+      const drag = Math.pow(0.06, dt)
+      sp.vx *= drag
+      sp.vy *= drag
+      sp.x += sp.vx * (dt * 60)
+      sp.y += sp.vy * (dt * 60)
+      const spd = Math.hypot(sp.vx, sp.vy) || 1
+      const dx = (sp.vx / spd) * sp.len * (1 - p * 0.6)
+      const dy = (sp.vy / spd) * sp.len * (1 - p * 0.6)
+      const alpha = (1 - p) * 0.85
+      pushLine(sp.x, sp.y, sp.x - dx, sp.y - dy, ar, ag, ab, alpha)
+      pushPoint(sp.x, sp.y, (3.6 * (1 - p) + 1.4) * dpr, ar, ag, ab, alpha)
+    }
+
+    // Draw frame
     ctx.clearColor(0, 0, 0, 0)
     ctx.clear(ctx.COLOR_BUFFER_BIT)
-    ctx.useProgram(prog)
-    ctx.bindVertexArray(vao)
-    ctx.uniform2f(uRes, canvas.width, canvas.height)
-    ctx.uniform1f(uTime, t)
-    ctx.uniform1f(uTheme, currentTheme)
-    ctx.uniform2f(uMouse, smoothX, smoothY)
-    ctx.uniform1f(uScroll, scrollProgress)
-    ctx.drawArrays(ctx.TRIANGLES, 0, 3)
+    ctx.enable(ctx.BLEND)
+    ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA)
+
+    if (lVerts > 0) {
+      ctx.useProgram(lineProg)
+      ctx.uniform2f(uLineRes, width, height)
+      ctx.bindVertexArray(lineVao)
+      ctx.bindBuffer(ctx.ARRAY_BUFFER, lineBuf)
+      ctx.bufferSubData(ctx.ARRAY_BUFFER, 0, lineData.subarray(0, lVerts * 6))
+      ctx.drawArrays(ctx.LINES, 0, lVerts)
+    }
+
+    if (pCount > 0) {
+      ctx.useProgram(pointProg)
+      ctx.uniform2f(uPointRes, width, height)
+      ctx.bindVertexArray(pointVao)
+      ctx.bindBuffer(ctx.ARRAY_BUFFER, pointBuf)
+      ctx.bufferSubData(ctx.ARRAY_BUFFER, 0, pointData.subarray(0, pCount * 7))
+      ctx.drawArrays(ctx.POINTS, 0, pCount)
+    }
   }
 
   rafId = requestAnimationFrame(render)
