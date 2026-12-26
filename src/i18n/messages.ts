@@ -261,7 +261,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
           summary: 'Sign and install GLaDiOS on Windows using a free Personal Apple ID with the bundled offline HTML assistant.',
           steps: [
             'Download *.Windows.zip from Releases and extract the entire folder (do not run inside the zip).',
-            'Open 1-点此开始.Windows.html (or Tools/Deploy/gladios-deploy/Windows.html) and select GLaDiOS.ipa.',
+            'Open 1-Start-Here.Windows.html (or Tools/Deploy/gladios-deploy/Windows.html) and select GLaDiOS.ipa.',
             'Generate the signing-ready copy and sign using a tool that requests and preserves Increased Memory Limit.',
             'Configure local JIT using AmneziaWG, WireGuard loopback, or LocalDevVPN; renew every 7 days using the same Apple ID.',
           ],
@@ -505,7 +505,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
           summary: '在 Windows 电脑上使用免费普通 Apple 账号，配合内置离线 HTML 助手即可完成自签与提权。',
           steps: [
             '从 Releases 下载 *.Windows.zip 并右键「全部解压」（勿在压缩包内直接运行）。',
-            '打开 1-点此开始.Windows.html（或 Tools/Deploy/gladios-deploy/Windows.html），选中同目录的 GLaDiOS.ipa。',
+            '打开 1-Start-Here.Windows.html（或 Tools/Deploy/gladios-deploy/Windows.html），选中同目录的 GLaDiOS.ipa。',
             '生成待签副本后，使用支持申请「提高内存上限」的自签工具完成安装。',
             '国区可用 AmneziaWG，也可使用 WireGuard 环回或 LocalDevVPN 开启本机 JIT，每 7 天用同账号续签。',
           ],
