@@ -6,6 +6,8 @@ import { MESSAGES, type Locale } from './i18n/messages'
 const BASE_URL = import.meta.env.BASE_URL
 const LOGO_URL = `${BASE_URL}gladios.png`
 const SKILL_URL = `${BASE_URL}downloads/emulator-perf-triage.zip`
+const SKILL_FALLBACK_PUBLIC_URL =
+  'https://raw.githubusercontent.com/GeekerwanLab/gladios-website/main/public/downloads/emulator-perf-triage.zip'
 const SKILL_SHA256 = '838902edb95c96436c515640ca9fe5080550954db73bed6dbfada2d3d3a9e14e'
 const SKILL_SIZE = '43 KB'
 const SYNC_SNIPPET = `git clone https://github.com/GeekerwanLab/GLaDiOS.git && cd GLaDiOS
@@ -17,10 +19,21 @@ const theme = ref<'dark' | 'light'>('dark')
 const locale = ref<Locale>('en')
 const activeTab = ref<'macos' | 'win-personal' | 'win-dev' | 'jit'>('macos')
 const copiedKey = ref<string | null>(null)
+const skillAbsoluteUrl = ref(SKILL_FALLBACK_PUBLIC_URL)
 
 const t = computed(() => MESSAGES[locale.value])
 const currentTab = computed(
   () => t.value.install.tabs.find((item) => item.id === activeTab.value) ?? t.value.install.tabs[0],
+)
+const skillAgentPrompt = computed(() =>
+  t.value.skill.agentPromptTemplate
+    .replaceAll('{URL}', skillAbsoluteUrl.value)
+    .replaceAll('{SHA256}', SKILL_SHA256),
+)
+const skillQuickstartCmd = computed(() =>
+  t.value.skill.quickstartCmdTemplate
+    .replaceAll('{URL}', skillAbsoluteUrl.value)
+    .replaceAll('{SHA256}', SKILL_SHA256),
 )
 
 function applyTheme(next: 'dark' | 'light') {
@@ -61,6 +74,11 @@ async function copyText(key: string, text: string) {
 }
 
 onMounted(() => {
+  const host = window.location.hostname
+  const isLocal = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1'
+  if (!isLocal && (window.location.protocol === 'https:' || window.location.protocol === 'http:')) {
+    skillAbsoluteUrl.value = new URL(SKILL_URL, window.location.href).href
+  }
   const domTheme = document.documentElement.getAttribute('data-theme')
   if (domTheme === 'light' || domTheme === 'dark') {
     theme.value = domTheme
@@ -356,16 +374,37 @@ onMounted(() => {
                   </svg>
                   {{ t.skill.downloadBtn }}
                 </a>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  @click="copyText('skill-prompt', skillAgentPrompt)"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                  </svg>
+                  {{ copiedKey === 'skill-prompt' ? t.skill.copied : t.skill.copyPromptBtn }}
+                </button>
+              </div>
+
+              <div class="code-panel skill-prompt-panel">
+                <div class="code-panel-head">
+                  <span class="mono">{{ t.skill.agentPromptTitle }}</span>
+                  <button type="button" class="copy-chip" @click="copyText('skill-prompt', skillAgentPrompt)">
+                    {{ copiedKey === 'skill-prompt' ? t.skill.copied : t.skill.copyPromptBtn }}
+                  </button>
+                </div>
+                <pre class="code-pre prompt-pre"><code>{{ skillAgentPrompt }}</code></pre>
               </div>
 
               <div class="code-panel skill-cmd">
                 <div class="code-panel-head">
                   <span class="mono">{{ t.skill.quickstartTitle }}</span>
-                  <button type="button" class="copy-chip" @click="copyText('skill-cmd', t.skill.quickstartCmd)">
+                  <button type="button" class="copy-chip" @click="copyText('skill-cmd', skillQuickstartCmd)">
                     {{ copiedKey === 'skill-cmd' ? t.skill.copied : t.skill.copyCmd }}
                   </button>
                 </div>
-                <pre class="code-pre"><code>{{ t.skill.quickstartCmd }}</code></pre>
+                <pre class="code-pre"><code>{{ skillQuickstartCmd }}</code></pre>
               </div>
             </div>
 
@@ -1002,7 +1041,14 @@ onMounted(() => {
 }
 
 .skill-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 22px;
+}
+
+.skill-prompt-panel {
+  margin-bottom: 16px;
 }
 
 .skill-cmd {

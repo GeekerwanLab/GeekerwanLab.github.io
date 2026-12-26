@@ -72,14 +72,17 @@ export interface SiteMessages {
     lead: string
     badge: string
     downloadBtn: string
+    copyPromptBtn: string
     copySha: string
     copied: string
     sizeLabel: string
     shaLabel: string
     includesTitle: string
     includes: { file: string; desc: string }[]
+    agentPromptTitle: string
+    agentPromptTemplate: string
     quickstartTitle: string
-    quickstartCmd: string
+    quickstartCmdTemplate: string
     copyCmd: string
   }
   footer: {
@@ -301,6 +304,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       lead: 'Give your Coding Agent a structured, evidence-driven runbook for debugging low FPS, 1% low stutter, shader compilation stalls, CPU/GPU bubbles, and Jetsam OOM across GLaDiOS, Wine/DXMT, FEX, KosmicKrisp, and other compatibility layers.',
       badge: 'AGENT SKILL · ZIP ARCHIVE',
       downloadBtn: 'Download emulator-perf-triage.zip',
+      copyPromptBtn: 'Copy Agent Install Prompt',
       copySha: 'Copy SHA-256',
       copied: 'Copied',
       sizeLabel: 'Package Size',
@@ -315,9 +319,16 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
         { file: 'references/profilers.md', desc: 'Symbolicated host + guest + JIT + Metal GPU timeline capture playbooks' },
         { file: 'references/stack-playbooks.md', desc: 'Platform-specific playbooks for iOS/macOS, Android Winlator & Linux Proton' },
       ],
-      quickstartTitle: 'Install into your Coding Agent workspace',
-      quickstartCmd:
-        'curl -fLO https://<your-domain>/downloads/emulator-perf-triage.zip && unzip -o emulator-perf-triage.zip -d .agents/skills/',
+      agentPromptTitle: 'One-Click Coding Agent Install Prompt',
+      agentPromptTemplate:
+        'Please install the "emulator-perf-triage" debugging skill for me:\n' +
+        '1. Download {URL} to a temporary directory.\n' +
+        '2. Verify its SHA-256 matches {SHA256} (abort if mismatched).\n' +
+        '3. Extract the archive into my agent skills directory (e.g., .agents/skills/ in the current workspace, or your global skills directory if none exists) so emulator-perf-triage/SKILL.md and references/*.md are available.\n' +
+        '4. Remove the temporary zip file and confirm the skill is installed and ready to use.',
+      quickstartTitle: 'Manual Shell Install',
+      quickstartCmdTemplate:
+        'curl -fLO "{URL}" && echo "{SHA256}  emulator-perf-triage.zip" | shasum -a 256 -c - && unzip -o emulator-perf-triage.zip -d .agents/skills/',
       copyCmd: 'Copy Command',
     },
     footer: {
@@ -537,6 +548,7 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
       lead: '为你的 Coding Agent 装备一套自顶向下、证据驱动的模拟器与兼容层性能排查手册，专治低帧率、1% Low 抖动、着色器编译卡顿、CPU/GPU 气泡与 Jetsam 闪退。',
       badge: 'AGENT SKILL · ZIP 技能包',
       downloadBtn: '下载 emulator-perf-triage.zip',
+      copyPromptBtn: '一键复制给 Agent 自动安装',
       copySha: '复制 SHA-256',
       copied: '已复制',
       sizeLabel: '压缩包大小',
@@ -551,10 +563,17 @@ export const MESSAGES: Record<Locale, SiteMessages> = {
         { file: 'references/profilers.md', desc: 'Host + Guest + JIT + Metal GPU 时间线可符号化 Profile 采集指南' },
         { file: 'references/stack-playbooks.md', desc: '覆盖 iOS/macOS、Android Winlator 与 Linux Proton 的分栈实操剧本' },
       ],
-      quickstartTitle: '一键解压安装到 Agent 技能目录',
-      quickstartCmd:
-        'curl -fLO https://<your-domain>/downloads/emulator-perf-triage.zip && unzip -o emulator-perf-triage.zip -d .agents/skills/',
-      copyCmd: '复制安装命令',
+      agentPromptTitle: '一键复制给 Coding Agent 自动安装提示词',
+      agentPromptTemplate:
+        '请帮我自动下载并安装「emulator-perf-triage」性能排查 Skill：\n' +
+        '1. 下载 {URL} 到临时目录。\n' +
+        '2. 核对文件 SHA-256 必须等于 {SHA256}（不匹配则中止）。\n' +
+        '3. 解压安装到我的 Agent 技能目录（如当前工作区的 .agents/skills/，或你的全局 skills 目录），确保 emulator-perf-triage/SKILL.md 与 references/*.md 就位。\n' +
+        '4. 清理临时压缩包，并确认该 Skill 已成功安装可用。',
+      quickstartTitle: '手动命令行安装',
+      quickstartCmdTemplate:
+        'curl -fLO "{URL}" && echo "{SHA256}  emulator-perf-triage.zip" | shasum -a 256 -c - && unzip -o emulator-perf-triage.zip -d .agents/skills/',
+      copyCmd: '复制命令',
     },
     footer: {
       orgDesc: 'GeekerwanLab 开源 iOS / iPadOS 桌面游戏运行时生态。',
