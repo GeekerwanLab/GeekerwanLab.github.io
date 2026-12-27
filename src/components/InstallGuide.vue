@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { site, zh } from '../site'
-import { text } from '../i18n/messages'
+import { codingAgents, text } from '../i18n/messages'
 import CopyText from './CopyText.vue'
 import Prompt from './Prompt.vue'
 import Icon from './Icon.vue'
@@ -85,12 +85,8 @@ const action = computed(() => {
               }}
             </p>
             <div class="links">
-              <a class="link" href="https://openai.com/codex/">
-                Codex
-                <Icon name="external" />
-              </a>
-              <a class="link" href="https://www.deepseek.com/harness/">
-                Deepseek Harness
+              <a v-for="agent in codingAgents" :key="agent.name" class="link" :href="agent.url">
+                {{ agent.name }}
                 <Icon name="external" />
               </a>
             </div>

@@ -116,6 +116,26 @@ test('primary flow is AI-assisted and preserves the chosen identity', async (t) 
   assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
 })
 
+test('installation steps and help use the same four agents in both languages', async (t) => {
+  const page = await visit(t, { hash: '#install', viewport: { width: 320, height: 680 } })
+  const names = ['Codex', 'Antigravity', 'Kimi Code', 'DeepSeek Harness']
+  await page.locator('.agent-help summary').click()
+  for (const locale of ['zh-CN', 'en']) {
+    if (locale === 'en') await page.locator('.language').click()
+    const step = await page.locator('.how li').nth(1).innerText()
+    assert.ok(step.includes(locale === 'zh-CN' ? names.join('、') : 'Codex, Antigravity, Kimi Code, or DeepSeek Harness'))
+    const links = page.locator('.agent-help a')
+    assert.deepEqual(await links.allInnerTexts().then((items) => items.map((item) => item.trim())), names)
+    assert.deepEqual(await links.evaluateAll((items) => items.map((item) => item.href)), [
+      'https://openai.com/codex/',
+      'https://antigravity.google/',
+      'https://www.kimi.com/code',
+      'https://www.deepseek.com/harness/',
+    ])
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+  }
+})
+
 test('work and performance prompts keep separate local input and link the official skill', async (t) => {
   const page = await visit(t, { hash: '#develop', locale: 'en-US' })
   const field = page.locator('#develop textarea')
