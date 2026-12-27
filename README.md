@@ -1,6 +1,6 @@
 # GLaDiOS website
 
-[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The iPad uses sample artwork. The landscape iPhone 17 image is a screenshot of the GLaDiOS game library. Installed games are not a compatibility list.
+[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The Chinese homepage shows screenshots from an iPad mini 8 and an iPhone 17. The English homepage uses sample illustrations for both devices. The images do not indicate tested game compatibility.
 
 ## Develop and review
 
@@ -26,7 +26,14 @@ Check both languages, both themes, small phone widths, clipboard failure, keyboa
 
 ## Device images
 
-The hero uses separate, unframed landscape images in `src/screens/`. The device frames are part of `src/components/DevicePreview.vue`. To update the samples, replace `ipad-zh.webp` and `ipad-en.webp` (1280 × 880) and `iphone.webp` (1311 × 603). One iPad image can serve both locales by using a single import. Keep the original aspect ratio, update the corresponding dimensions and alt text, and review the overlap on desktop and mobile. Remove account-specific details such as the library total and strip image metadata before publishing a screenshot.
+The hero loads the two landscape images for the selected language from `src/screens/`. Device frames and localized alternative text live in `src/components/DevicePreview.vue`.
+
+| Language | Tablet | Phone |
+| --- | --- | --- |
+| 简体中文 | `ipad-zh.webp` · 1351 × 882 | `iphone-zh.webp` · 1311 × 603 |
+| English | `ipad-en.webp` · 1280 × 880 | `iphone-en.webp` · 1200 × 552 |
+
+Preserve each image’s aspect ratio and update its dimensions and alternative text when replacing it. Remove personal information such as play history and library totals, strip metadata and keep the original screenshots outside the repository.
 
 ## Entry points
 

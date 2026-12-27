@@ -2,7 +2,8 @@
 import { zh } from '../site'
 import ipadZh from '../screens/ipad-zh.webp'
 import ipadEn from '../screens/ipad-en.webp'
-import iphone from '../screens/iphone.webp'
+import iphoneZh from '../screens/iphone-zh.webp'
+import iphoneEn from '../screens/iphone-en.webp'
 </script>
 
 <template>
@@ -10,19 +11,27 @@ import iphone from '../screens/iphone.webp'
     <div class="tablet frame">
       <img
         :src="zh ? ipadZh : ipadEn"
-        :alt="zh ? 'iPad 上的 GLaDiOS 游戏库示意图' : 'Illustration of the GLaDiOS library on iPad'"
-        width="1280"
-        height="880"
+        :alt="
+          zh
+            ? 'iPad mini 8 上的 GLaDiOS 主页实机截图，显示《影之刃零》和继续游玩列表'
+            : 'Illustration of the GLaDiOS library on iPad'
+        "
+        :width="zh ? 1351 : 1280"
+        :height="zh ? 882 : 880"
         fetchpriority="high"
         draggable="false"
       />
     </div>
     <div class="phone frame">
       <img
-        :src="iphone"
-        :alt="zh ? 'iPhone 17 横屏实机截图，显示 GLaDiOS 游戏库、游戏封面和安装状态' : 'GLaDiOS library on an iPhone 17 in landscape, showing game covers and installation status'"
-        width="1311"
-        height="603"
+        :src="zh ? iphoneZh : iphoneEn"
+        :alt="
+          zh
+            ? 'iPhone 17 横屏实机截图，显示 GLaDiOS 游戏库、游戏封面和安装状态'
+            : 'Illustration of a racing game and touch controls on iPhone in landscape'
+        "
+        :width="zh ? 1311 : 1200"
+        :height="zh ? 603 : 552"
         draggable="false"
       />
     </div>

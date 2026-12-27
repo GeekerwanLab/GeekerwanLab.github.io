@@ -198,22 +198,39 @@ test('small screens, mobile menu, deep links and copy fallback', async (t) => {
   }
 })
 
-test('static iPad and landscape iPhone previews fit the hero in both languages', async (t) => {
+test('both device previews switch with the language and keep their original proportions', async (t) => {
   const page = await visit(t)
   const pair = page.locator('.hero figure')
   assert.equal(await pair.locator('img').count(), 2)
   assert.equal(await pair.locator('button, input, a, dialog, figcaption, [tabindex]').count(), 0)
-  for (const locale of ['zh-CN', 'en']) {
-    if (locale === 'en') await page.locator('.language').click()
+  for (const locale of ['zh-CN', 'en', 'zh-CN']) {
+    if ((await page.locator('html').getAttribute('lang')) !== locale) await page.locator('.language').click()
     const tablet = pair.getByRole('img', { name: /iPad/ })
     const phone = pair.getByRole('img', { name: /iPhone/ })
-    await Promise.all([tablet, phone].map((image) => image.evaluate((img) => img.decode())))
+    const language = locale === 'zh-CN' ? 'zh' : 'en'
+    for (const [image, device] of [[tablet, 'ipad'], [phone, 'iphone']]) {
+      const source = await image.evaluate(async (img) => {
+        await img.decode()
+        return {
+          url: img.currentSrc,
+          intrinsic: [img.naturalWidth, img.naturalHeight],
+          declared: [Number(img.getAttribute('width')), Number(img.getAttribute('height'))],
+        }
+      })
+      assert.ok(new URL(source.url).pathname.includes('/' + device + '-' + language + '-'))
+      assert.deepEqual(source.declared, source.intrinsic)
+    }
     for (const width of [320, 390, 768, 840, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       const frame = await pair.boundingBox()
       const pad = await tablet.boundingBox()
       const mobile = await phone.boundingBox()
       assert.ok(pad.width > pad.height && mobile.width > 2 * mobile.height)
+      for (const image of [tablet, phone]) {
+        const ratio = await image.evaluate((el) => el.naturalWidth / el.naturalHeight)
+        const box = await image.boundingBox()
+        assert.ok(Math.abs(box.width - box.height * ratio) < 1)
+      }
       assert.ok(mobile.width < pad.width && mobile.x > pad.x)
       assert.ok(mobile.y > pad.y + pad.height * 0.8)
       assert.ok(mobile.y + mobile.height <= frame.y + frame.height)
