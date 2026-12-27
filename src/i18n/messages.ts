@@ -5,7 +5,7 @@ const chinese = {
   requirements: 'iOS / iPadOS 18 起可安装，内置 JIT 助手需要 26 或更高版本。',
   steps: [
     ['连接设备', '用数据线把 iPhone 或 iPad 接到 Mac 或 Windows 电脑，解锁后点「信任」。'],
-    ['把指令发给电脑上的 AI Agent', '打开 Codex、Claude Code 等能联网、能运行本机命令的编程助手，粘贴指令并发送。'],
+    ['把指令发给电脑上的 AI Agent', '打开 Codex、Deepseek Harness 等能联网、能运行本机命令的编程助手，粘贴指令并发送。'],
     ['在设备上完成授权', '按提示登录 Apple 账号、确认系统授权。装好后，Agent 会帮你检查两个助手和内存权限。'],
   ],
   mac: [
@@ -51,7 +51,7 @@ const english: typeof chinese = {
     ['Connect your device', 'Plug your iPhone or iPad into a Mac or Windows PC via USB. Unlock it and tap Trust.'],
     [
       'Send the prompt to a local AI agent',
-      'Open a coding agent such as Codex or Claude Code on the computer. It needs internet and terminal access. Paste the prompt and send it.',
+      'Open a coding agent such as Codex or Deepseek Harness on the computer. It needs internet and terminal access. Paste the prompt and send it.',
     ],
     [
       'Approve requests yourself',

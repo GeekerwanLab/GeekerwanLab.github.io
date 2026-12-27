@@ -89,8 +89,8 @@ const action = computed(() => {
                 Codex
                 <Icon name="external" />
               </a>
-              <a class="link" href="https://code.claude.com/docs/en/overview">
-                Claude Code
+              <a class="link" href="https://www.deepseek.com/harness/">
+                Deepseek Harness
                 <Icon name="external" />
               </a>
             </div>
