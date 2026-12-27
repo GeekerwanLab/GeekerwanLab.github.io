@@ -169,6 +169,19 @@ test('small screens, mobile menu, deep links, copy fallback and gallery keyboard
   }
 })
 
+test('the primary prompt is in view after following a mobile installation link', async (t) => {
+  for (const locale of ['zh-CN', 'en-US']) {
+    for (const [width, height] of [[320, 568], [393, 660]]) {
+      const page = await visit(t, { locale, viewport: { width, height }, userAgent: 'iPhone', isMobile: true })
+      await page.locator('.hero .primary').click()
+      await page.waitForFunction(() => location.hash === '#install')
+      const button = await page.locator('.install-action .primary').boundingBox()
+      assert.ok(button.y > 0 && button.y + button.height <= height, locale + ' ' + width)
+      assert.equal(await page.locator('#manual').evaluate((el) => el.open), false)
+    }
+  }
+})
+
 test('manual downloads match one release and local verification rejects incorrect files', async (t) => {
   const page = await visit(t, { hash: '#manual', data: release })
   await page.waitForSelector('#manual[open]')

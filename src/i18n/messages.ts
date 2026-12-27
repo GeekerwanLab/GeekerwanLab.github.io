@@ -22,8 +22,8 @@ const chinese = {
   privacy: '密码、验证码和配对文件只留在本机，不要发给 Agent。',
   accounts: [
     ['普通 Apple 账号', '无需付费，每 7 天续签一次。'],
-    ['付费开发者团队', 'Apple 开发者计划会员，签名最长有效一年。'],
-    ['更新或续签', 'GLaDiOS 和旧版 iDeck 都能保留游戏和存档。'],
+    ['付费开发者团队', '开发者计划会员，签名最长一年。'],
+    ['更新或续签（含 iDeck）', '沿用原签名，保留游戏和存档。'],
   ],
   updatePrompt: (renew: boolean) =>
     `请按 ${agents} 帮我${renew ? '续签已安装的 GLaDiOS（原名 iDeck），只续签当前版本，不升级' : '把已安装的 GLaDiOS（原名 iDeck）更新到最新正式版'}。先只读核对原版本和签名身份，再根据电脑系统选对应安装包，校验 SHA-256 并使用同版工具。
@@ -46,7 +46,7 @@ const chinese = {
 }
 
 const english: typeof chinese = {
-  requirements: 'The app requires iOS or iPadOS 18 or later. The built-in JIT helper requires version 26 or later.',
+  requirements: 'Requires iOS or iPadOS 18 or later. Built-in JIT requires 26 or later.',
   steps: [
     ['Connect your device', 'Plug your iPhone or iPad into a Mac or Windows PC via USB. Unlock it and tap Trust.'],
     [
@@ -73,9 +73,9 @@ const english: typeof chinese = {
     'Skip manual downloads and terminal commands. An AI agent finds and verifies the right package, then helps you sign and install it.',
   privacy: 'Keep passwords, verification codes and pairing files on your device. Never send them to the agent.',
   accounts: [
-    ['Personal Apple Account', 'No paid membership needed. Renew every 7 days.'],
-    ['Paid developer team', 'Apple Developer Program members can sign for up to a year.'],
-    ['Update or renew', 'Keep your signing identity, games and saves. This also works for iDeck.'],
+    ['Personal Apple Account', 'Free. Renew every 7 days.'],
+    ['Paid developer team', 'Sign for up to one year.'],
+    ['Update or renew', 'Keep GLaDiOS or iDeck saves.'],
   ],
   updatePrompt: (renew: boolean) =>
     `Follow ${agents} to ${renew ? 'renew my existing GLaDiOS installation (formerly iDeck) without upgrading. Keep the same build' : 'update my existing GLaDiOS installation (formerly iDeck) to the latest stable version'}. Check the installed version and signing identity read-only. Choose the matching package for my computer, verify SHA-256 and use its bundled tools.

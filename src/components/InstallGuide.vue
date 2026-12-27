@@ -25,13 +25,13 @@ const action = computed(() => {
       <div class="split install">
         <div class="intro">
           <h2>
-            {{ zh ? '用 AI Agent 安装' : 'Install with an AI agent' }}
+            {{ zh ? '用 AI Agent 安装' : 'AI agent setup' }}
             <span>{{ zh ? '推荐' : 'Recommended' }}</span>
           </h2>
           <p>{{ text.agent }}</p>
           <div class="requirements">{{ text.requirements }}</div>
           <div v-if="mobile" class="handoff">
-            <b>{{ zh ? '请在电脑上打开 www.gladios.org' : 'Open www.gladios.org on your computer' }}</b>
+            <b>{{ zh ? '在电脑上继续安装' : 'Use a Mac or PC' }}</b>
             <CopyText :text="site + '#install'" :label="zh ? '复制安装页链接' : 'Copy setup link'" />
           </div>
         </div>
@@ -257,7 +257,17 @@ small {
     max-width: 620px;
   }
   .install {
-    row-gap: 1rem;
+    row-gap: 0.85rem;
+  }
+  #install {
+    padding-top: 1.75rem;
+  }
+  .handoff {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-top: 0.32rem;
   }
   .install-action {
     grid-row: auto;
@@ -272,19 +282,43 @@ small {
   .switcher {
     font-size: 0.84rem;
   }
+  fieldset {
+    gap: 0.5rem;
+  }
   fieldset label {
-    padding: 0.8rem 0.9rem;
+    padding: 0.65rem 0.9rem;
     gap: 0.7rem;
   }
   legend {
-    font-size: 1.08rem;
-    padding-bottom: 0.72rem;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
   }
   small {
     font-size: 0.88rem;
   }
   .steps {
     margin-top: 1.25rem;
+  }
+}
+@media (max-width: 550px) {
+  .intro p {
+    display: none;
+  }
+  .requirements {
+    margin-top: 0.65rem;
+  }
+  .handoff {
+    font-size: 0.88rem;
+  }
+  h2:lang(en) {
+    font-size: 1.56rem;
+  }
+  .install-action .prompt {
+    margin-top: 1rem;
   }
 }
 </style>

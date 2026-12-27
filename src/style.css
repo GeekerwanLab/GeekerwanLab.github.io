@@ -37,7 +37,7 @@ html {
   -webkit-font-smoothing: antialiased;
   background: var(--page);
   color: var(--ink);
-  scroll-padding-top: calc(var(--header) + 16px);
+  scroll-padding-top: var(--header);
   line-height: 1.55;
 }
 html:has(dialog[open]) {
