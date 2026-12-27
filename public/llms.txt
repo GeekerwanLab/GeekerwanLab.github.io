@@ -1,11 +1,11 @@
 # GLaDiOS
 
-> GLaDiOS is GeekerwanLab's open-source app for managing a Steam library and running compatible desktop games locally on iPhone and iPad. Apple silicon Mac game support is experimental. The former name is iDeck.
+> GLaDiOS is GeekerwanLab's open-source app for managing a Steam library and running compatible desktop games locally on iPhone and iPad. Apple silicon Mac game support is experimental.
 
 ## Install or troubleshoot
 
 - [AI agent installation guide](https://www.gladios.org/AGENTS.md) for installation, updates, renewals, memory entitlement checks or pairing issues. For assisted installation, run a local agent on a Mac or Windows PC connected over USB. Keep existing installations and user data.
-- [Account-specific prompts](https://www.gladios.org/#install) for a free Apple Account, paid developer team or existing installation.
+- [Account-specific prompts](https://www.gladios.org/#install) for a standard free Apple Account, Apple Developer Account or existing installation.
 - [Local JIT guide](https://github.com/GeekerwanLab/GLaDiOS/blob/main/Tools/Deploy/gladios-deploy/references/jit.md) for JIT, VPN or pairing alone. Skip signing and downloads.
 - [Published releases](https://github.com/GeekerwanLab/GLaDiOS/releases) with matching SHA256SUMS.
 

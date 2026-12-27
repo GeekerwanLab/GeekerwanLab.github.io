@@ -32,12 +32,12 @@ const questions = [
   {
     id: 'renew',
     zh: [
-      '已经装了 GLaDiOS 或 iDeck，怎么更新、续签？',
-      'iDeck 是旧名称。请先备份存档、退出游戏、等下载和同步结束。沿用原签名工具、账号、团队和应用标识，在原安装上更新或续签。普通账号一般每 7 天续签一次。看到卸载、换团队或清除数据的提示时，先停下来核对。',
+      '怎么更新或续签 GLaDiOS？',
+      '请先备份存档、退出游戏，等下载和同步结束。沿用原签名工具、账号、团队和应用标识，在原安装上更新或续签。普通账号一般每 7 天续签一次。看到卸载、换团队或清除数据的提示时，先停下来核对。',
     ],
     en: [
-      'How do I update or renew GLaDiOS or iDeck?',
-      'iDeck is the old name for GLaDiOS. Back up your saves, quit games and let downloads and sync finish. Renew in place with the original signer, account, team and app ID. Free signatures usually last 7 days. Stop if you’re asked to uninstall, change teams or remove data.',
+      'How do I update or renew GLaDiOS?',
+      'Back up your saves, quit games and let downloads and sync finish. Renew in place with the original signer, account, team and app ID. Free signatures usually last 7 days. Stop if you’re asked to uninstall, change teams or remove data.',
     ],
     href: deploy,
     label: ['更新与续签指南', 'Update guide (中文)'],

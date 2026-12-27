@@ -19,7 +19,7 @@ Live site: `https://www.gladios.org/` · Releases: `https://github.com/Geekerwan
    - **Renewal only** -> identify the installed build and original signer first. Reuse the verified matching package or locate that build's published tag. Preserve the current version. If the user has not decided between renewal and upgrade, confirm which they want before selecting a release.
    - **Memory Limit Repair Only** -> follow Section 7.
    - **Local JIT / VPN Troubleshooting Only** -> skip downloads and signing completely; jump to Section 8.
-2. **Legacy name compatibility:** GLaDiOS was formerly named **iDeck**. Old URLs, device installs, or archives named `iDeck` refer to the same app. Never uninstall an existing `GLaDiOS` or `iDeck` installation because of the rename. Always preserve existing games, saves, settings, pairing files, team, bundle identifier, and entitlements.
+2. **Preserve existing installations.** Use the deployment tool’s read-only `probe` to check both current and historical display names. For older URLs, archives or tools, consult the [compatibility guide](https://github.com/GeekerwanLab/GLaDiOS/blob/main/Docs/改名与兼容.md). Verify the original signing identity and bundle identifier. Never uninstall or create a second installation because the display name changed. Always preserve existing games, saves, settings, pairing files, team, bundle identifier, and entitlements.
 3. **Requirements check:** Installing or signing requires a local Coding Agent running on the macOS or Windows computer physically connected to the iPhone/iPad via USB, with internet access and terminal execution. If you only have web chat access without local shell/USB access, tell the user clearly instead of guessing.
 
 ---

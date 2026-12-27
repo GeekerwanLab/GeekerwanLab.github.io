@@ -22,8 +22,8 @@ const winGuide = docs + 'Tools/Deploy/gladios-deploy/references/windows.md'
         <p>
           {{
             zh
-              ? '按电脑系统下载一份即可。已安装 GLaDiOS 或 iDeck 的用户，请先备份存档并沿用原账号和签名工具。'
-              : 'Download just one file for your computer. If GLaDiOS or iDeck is already installed, back up your saves and use the original account and signing tool.'
+              ? '按电脑系统下载一份即可。已安装 GLaDiOS 的用户，请先备份存档并沿用原账号和签名工具。'
+              : 'Download just one file for your computer. If GLaDiOS is already installed, back up your saves and use the original account and signing tool.'
           }}
         </p>
         <a class="link" :href="releases">

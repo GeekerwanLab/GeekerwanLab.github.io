@@ -76,12 +76,20 @@ test('primary flow is AI-assisted and preserves the chosen identity', async (t) 
   assert.equal(await page.locator('#manual').evaluate((el) => el.open), false)
   assert.equal(await page.locator('.file').isVisible(), false)
   const accounts = page.locator('input[name=account]')
-  for (const [i, match] of [/Personal Team/, /付费 Apple 开发者团队/, /续签/].entries()) {
+  assert.deepEqual(await page.locator('.install-action fieldset b').allTextContents(), [
+    '普通 Apple 账号',
+    'Apple 开发者账号',
+    '更新或续签',
+  ])
+  assert.equal(await page.locator('.install-action fieldset small').first().innerText(), '标准免费账号，每 7 天续签一次。')
+  assert.doesNotMatch(await page.locator('main').textContent(), /iDeck|付费开发者团队|无需付费/i)
+  for (const [i, match] of [/Personal Team/, /Apple 开发者账号（Apple Developer Program 付费团队）/, /续签/].entries()) {
     await accounts.nth(i).check()
     if (i === 2) assert.match(await page.locator('.install-action .primary').innerText(), /续签/)
     const prompt = await copied(page, '.install-action .primary')
     assert.ok(prompt.includes(origin + '/AGENTS.md'))
     assert.match(prompt, match)
+    assert.doesNotMatch(prompt, /iDeck/i)
     assert.match(prompt, /SHA-256/)
     assert.match(prompt, /runtime\.memoryLimit=true/)
     if (i > 0) assert.doesNotMatch(prompt, /Personal Team/)
@@ -98,6 +106,8 @@ test('primary flow is AI-assisted and preserves the chosen identity', async (t) 
   await page.locator('.language').click()
   const prompt = await copied(page, '.install-action .primary')
   assert.match(prompt, /original account/)
+  assert.doesNotMatch(await page.locator('main').textContent(), /iDeck|Paid developer team/i)
+  assert.equal(await page.locator('.install-action fieldset b').nth(1).innerText(), 'Apple Developer Account')
   assert.match(prompt, /latest stable version/)
   await page.locator('.settings button').nth(1).click()
   const theme = await page.locator('html').getAttribute('data-theme')
