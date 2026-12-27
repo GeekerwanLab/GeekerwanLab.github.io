@@ -7,13 +7,16 @@
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
     "build": "vue-tsc --noEmit && vite build",
+    "test": "npm run build && node --test tests/site.test.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.1",
     "vue": "^3.5.13"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.1",
+    "playwright": "1.62.1",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
     "vue-tsc": "^2.2.2"

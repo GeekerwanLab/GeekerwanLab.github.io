@@ -1,33 +1,56 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GLaDiOS — Games Launcher and Desktop games on iOS</title>
-    <meta
-      name="description"
-      content="GLaDiOS — Games Launcher and Desktop games on iOS. Open-source Windows and Apple Silicon macOS game runtime for iPad and iPhone by GeekerwanLab."
-    />
-    <link rel="icon" type="image/png" href="./gladios.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>GLaDiOS — PC games on iPhone and iPad</title>
+    <meta name="description" content="Download GLaDiOS, the open-source app by GeekerwanLab. Browse your Steam library and run compatible Windows and Apple silicon Mac games on iPhone and iPad." />
+    <link rel="alternate" type="text/markdown" title="AI agent installation" href="./AGENTS.md" />
+    <link rel="alternate" type="text/markdown" title="Development and performance" href="./DEVELOPMENT.md" />
+    <link rel="canonical" href="https://www.gladios.org/" />
+    <meta property="og:title" content="GLaDiOS — PC games on iPhone and iPad" />
+    <meta property="og:description" content="在 iPhone 和 iPad 上管理 Steam 游戏库，本地运行兼容的电脑游戏。Free and open source by GeekerwanLab." />
+    <meta property="og:url" content="https://www.gladios.org/" />
+    <meta property="og:image" content="https://www.gladios.org/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GLaDiOS · PC games on iPhone and iPad" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/webp" href="./src/art/icon.webp" />
+    <link rel="apple-touch-icon" href="./gladios.png" />
     <script>
       (function () {
+        var locale = /^zh\b/i.test(navigator.language) ? 'zh' : 'en';
+        var theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         try {
-          var saved = localStorage.getItem('gladios-theme');
-          var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-          var theme = saved === 'light' || saved === 'dark' ? saved : (prefersLight ? 'light' : 'dark');
-          document.documentElement.setAttribute('data-theme', theme);
+          var savedLocale = localStorage.getItem('gladios-locale');
+          var savedTheme = localStorage.getItem('gladios-theme');
+          if (savedLocale === 'zh' || savedLocale === 'en') locale = savedLocale;
+          if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
         } catch (_) {}
+        document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
+        document.documentElement.setAttribute('data-theme', theme);
       })();
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <noscript>
+        <h1>GLaDiOS</h1>
+        <p>Use an AI coding agent on a Mac or Windows PC connected to your iPhone or iPad by USB. Follow the installation guide for signing, updates and JIT.</p>
+        <p lang="zh-CN">推荐用电脑上的 AI Agent 安装。用数据线把设备接到 Mac 或 Windows 电脑，让本机 Agent 阅读安装指南。新装时请说明使用普通 Apple 账号还是付费开发者团队。更新或续签请保留原安装。</p>
+        <p><a href="./AGENTS.md">AI installation / AI Agent 安装指南</a> ·
+        <a href="./DEVELOPMENT.md">Development &amp; performance / 开发与调优</a> ·
+        <a href="./llms.txt">Agent resources</a></p>
+        <details>
+          <summary>Manual installation / 手动安装</summary>
+          <p>Mac · .ipa / Windows · .Windows.zip</p>
+          <a href="https://github.com/GeekerwanLab/GLaDiOS/releases">Releases / 发布版本</a> ·
+          <a href="https://github.com/GeekerwanLab/GLaDiOS/blob/main/Docs/部署.md">Setup / 安装步骤</a>
+        </details>
+      </noscript>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -3,14 +3,20 @@
 Official deployment entrypoint for **GLaDiOS** (*Games Launcher and Desktop games on iOS*, by [GeekerwanLab](https://github.com/GeekerwanLab/GLaDiOS)).
 Live site: `https://www.gladios.org/` · Releases: `https://github.com/GeekerwanLab/GLaDiOS/releases`
 
-> **Core rule:** Do **not** ask the user to choose macOS vs Windows, download archives manually, log into GitHub, or paste SHA-256 checksums. Detect the host OS automatically, fetch and cryptographically verify the matching release asset, unpack the bundled same-version `gladios-deploy` skill, and follow it end to end.
+## Choose the right guide
+
+- Use the sections below to **install, update, renew, repair memory permissions or troubleshoot JIT**. If the user only shared the website address without a goal, clarify the task first.
+- Follow [DEVELOPMENT.md](https://www.gladios.org/DEVELOPMENT.md) to **develop a feature, work on the website, diagnose game performance or install the performance skill**. These tasks do not require signing or reinstalling the app.
+
+> When installing, do **not** ask the user to choose macOS vs Windows, download archives manually, log into GitHub, or paste SHA-256 checksums. Detect the host OS automatically, fetch and cryptographically verify the matching release asset, unpack the bundled same-version `gladios-deploy` skill, and follow it end to end.
 
 ---
 
 ## 1. Identify Intent & Existing Installations First
 
 1. Classify the user's request before downloading anything:
-   - **Fresh Install / Upgrade / Renewal** -> follow Sections 2 through 6.
+   - **Fresh install / upgrade** -> follow Sections 2 through 6. For a fresh install, honor the account in the prompt. If unspecified and ambiguous, ask which account to use. For an existing installation, keep its original identity.
+   - **Renewal only** -> identify the installed build and original signer first. Reuse the verified matching package or locate that build's published tag. Preserve the current version. If the user has not decided between renewal and upgrade, confirm which they want before selecting a release.
    - **Memory Limit Repair Only** -> follow Section 7.
    - **Local JIT / VPN Troubleshooting Only** -> skip downloads and signing completely; jump to Section 8.
 2. **Legacy name compatibility:** GLaDiOS was formerly named **iDeck**. Old URLs, device installs, or archives named `iDeck` refer to the same app. Never uninstall an existing `GLaDiOS` or `iDeck` installation because of the rename. Always preserve existing games, saves, settings, pairing files, team, bundle identifier, and entitlements.
@@ -26,7 +32,7 @@ Fetch public releases from `GeekerwanLab/GLaDiOS` (public repository; no GitHub 
 2. **Fetch release metadata:**
    - Default (latest stable release): query `https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases/latest`.
    - If the user explicitly requested a specific tag `<tag>`, query `https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases/tags/<tag>` (verify non-draft status; never silently substitute another version if not found).
-   - If `releases/latest` is unavailable, query `https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases` and select the newest non-draft release containing `*.ipa`, `*.Windows.zip`, and `SHA256SUMS`.
+   - If `releases/latest` is unavailable, query `https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases` and select the newest stable, non-draft release containing `*.ipa`, `*.Windows.zip`, and `SHA256SUMS`.
 3. **Select only the asset for the host OS** (plus `SHA256SUMS`):
    - **macOS:** the single `*.ipa` asset + `SHA256SUMS`.
    - **Windows:** the single `*.Windows.zip` asset + `SHA256SUMS`.

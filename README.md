@@ -1,46 +1,45 @@
-# GLaDiOS Official Website (`GeekerwanLab.github.io`)
+# GLaDiOS website
 
-Official static website for **GLaDiOS** (*Games Launcher and Desktop games on iOS*), built with **Vue 3 + TypeScript + Vite** and a custom **WebGL2 GLSL dynamic geometry engine**, auto-deployed to **GitHub Pages** (`https://www.gladios.org`).
+[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The game library illustration uses original sample artwork. It does not describe tested game compatibility.
 
-## Features
+## Develop and review
 
-- **Bilingual (EN / 简体中文)** with instant client-side switching (English default)
-- **Dark & Light Themes** with zero-flash persistence and real-time WebGL2 shader uniform morphing
-- **Interactive WebGL2 Dynamic Geometry** (minimalist abstract geometric vector field, anti-aliased diamond nodes, theme-morphing line shaders, and click shockwaves)
-- **Agent-First Installation Guide** (account-picker prompts pointing to `https://www.gladios.org/AGENTS.md`, covering macOS Xcode, Windows Personal Apple ID, Windows Developer Certificate, memory repair, and Local JIT/VPN)
-- **Agent Debug Skill Distribution**: serves `/downloads/emulator-perf-triage.zip` with verified SHA-256 checksum (`838902edb95c96436c515640ca9fe5080550954db73bed6dbfada2d3d3a9e14e`)
-
-## Local Development & Static Build
+Use Node.js 22 and npm. Run these commands from the website checkout.
 
 ```sh
-npm install
-npm run dev      # local dev server
-npm run build    # type-check + build static output into dist/
-npm run preview  # preview dist/ locally
+npm ci
+npm run dev
 ```
 
-## Deploying `dist/` to a Public Server (Nginx Example)
+`npm run build` checks TypeScript and generates the static site in `dist/`. `npm run preview` serves that build on localhost. Pushing to the main branch deploys the website using GitHub Pages. Keep review changes on a separate branch until approved.
 
-Upload the compiled `dist/` directory to your server (e.g. `/var/www/gladios/`) and configure Nginx:
+### Browser tests
 
-```nginx
-server {
-    listen 80;
-    server_name gladios.example.com;
-    root /var/www/gladios;
-    index index.html;
-
-    location /downloads/ {
-        add_header Cache-Control "public, max-age=3600";
-        add_header X-Content-Type-Options "nosniff";
-    }
-
-    location /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
-    }
-
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
+```sh
+npx playwright install chromium --only-shell
+npm test
 ```
+
+To run the same suite with WebKit, install it with `npx playwright install webkit` and run `BROWSER=webkit npm test` in a POSIX shell. Tests use a local Vite preview, mocked release metadata and small file fixtures. They never install an app or require a connected device.
+
+Check both languages, both themes, small phone widths, clipboard failure, keyboard navigation and the direct links below. New visitors use the browser language and operating system appearance. Explicit preferences are stored locally.
+
+## Entry points
+
+| Address | Purpose |
+| --- | --- |
+| [#install](https://www.gladios.org/#install) | Copy a prompt for a personal account, a paid team, a renewal or an update. |
+| [#develop](https://www.gladios.org/#develop) | Compose a development or performance request locally. |
+| [#agent-skill](https://www.gladios.org/#agent-skill) | Install the optional performance diagnostics skill. |
+| [#architecture](https://www.gladios.org/#architecture) | Find the source repositories and dependency commands. |
+| [#faq](https://www.gladios.org/#faq) | Get help, including direct links to [JIT](https://www.gladios.org/#jit) and [memory permissions](https://www.gladios.org/#memory). |
+| [#manual](https://www.gladios.org/#manual) | Download and verify the Mac IPA or Windows kit. |
+
+The files in `public/` are served unchanged. [AGENTS.md](public/AGENTS.md) guides an agent running on the visitor's computer. [DEVELOPMENT.md](public/DEVELOPMENT.md) covers app development, the website and performance work. [llms.txt](public/llms.txt) indexes both guides without requiring JavaScript. Keep these documents consistent with the prompts in `src/i18n/` and the app's own deployment instructions.
+
+## Release maintenance
+
+- `src/release.ts` checks GitHub's latest stable release. Only a matching pair of GLaDiOS packages with sizes, SHA-256 digests and a SHA256SUMS asset can replace the tagged fallback. An unavailable API leaves the labelled fallback and the complete releases link available.
+- To refresh the fallback, verify both package sizes and digests against the release metadata and its SHA256SUMS. Update the tag and both file records together. Check the minimum OS requirements for the app and the JIT helper against that build.
+- `src/fileCheck.worker.ts` reads a selected file in chunks and compares its SHA-256 locally. It uses [@noble/hashes](public/noble-hashes-license.txt). No file is sent to a server.
+- Keep `public/CNAME`, app attribution and published download paths intact. When updating the performance archive, update its SHA-256 in `src/site.ts`, `public/DEVELOPMENT.md` and the GitHub Actions check together.

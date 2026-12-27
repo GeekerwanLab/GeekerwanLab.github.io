@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { after, before, test } from 'node:test'
+import { chromium, webkit } from 'playwright'
+import { preview } from 'vite'
+
+const app = 'https://github.com/GeekerwanLab/GLaDiOS'
+const origin = 'https://www.gladios.org'
+const api = 'https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases/latest'
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const sample = Buffer.from('a small public test fixture')
+const asset = (name) => ({ name, digest: 'sha256:' + digest(sample), size: sample.length })
+const release = {
+  tag_name: 'v99.0.0',
+  draft: false,
+  prerelease: false,
+  assets: ['GLaDiOS-test.ipa', 'GLaDiOS-test.Windows.zip', 'SHA256SUMS'].map(asset),
+}
+const engine = process.env.BROWSER === 'webkit' ? webkit : chromium
+let browser
+let server
+let base
+
+before(async () => {
+  server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  base = 'http://127.0.0.1:' + server.httpServer.address().port + '/'
+  browser = await engine.launch()
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function visit(t, { hash = '', data = null, clipboard = true, ...options } = {}) {
+  const page = await browser.newPage({ locale: 'zh-CN', ...options })
+  page.setDefaultTimeout(6000)
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  await page.route(api, (route) => (data ? route.fulfill({ json: data }) : route.abort()))
+  await page.addInitScript((allow) => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          if (!allow) throw new Error('Clipboard blocked')
+          window.lastCopy = text
+        },
+      },
+    })
+  }, clipboard)
+  await page.goto(base + hash)
+  if (options.javaScriptEnabled !== false) await page.waitForSelector('h1')
+  return page
+}
+
+async function copied(page, selector) {
+  await page.evaluate(() => {
+    window.lastCopy = null
+  })
+  await page.locator(selector).click()
+  await page.waitForFunction(() => !!window.lastCopy)
+  return page.evaluate(() => window.lastCopy)
+}
+
+test('primary flow is AI-assisted and preserves the chosen identity', async (t) => {
+  const page = await visit(t)
+  assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
+  const cta = page.locator('.hero .primary')
+  assert.match(await cta.innerText(), /AI Agent/)
+  await cta.click()
+  assert.equal(new URL(page.url()).hash, '#install')
+  assert.equal(await page.locator('#manual').evaluate((el) => el.open), false)
+  assert.equal(await page.locator('.file').isVisible(), false)
+  const accounts = page.locator('input[name=account]')
+  for (const [i, match] of [/Personal Team/, /付费 Apple 开发者团队/, /续签/].entries()) {
+    await accounts.nth(i).check()
+    if (i === 2) assert.match(await page.locator('.install-action .primary').innerText(), /续签/)
+    const prompt = await copied(page, '.install-action .primary')
+    assert.ok(prompt.includes(origin + '/AGENTS.md'))
+    assert.match(prompt, match)
+    assert.match(prompt, /SHA-256/)
+    assert.match(prompt, /runtime\.memoryLimit=true/)
+    if (i > 0) assert.doesNotMatch(prompt, /Personal Team/)
+    if (i === 2) {
+      assert.match(prompt, /不要卸载/)
+      assert.match(prompt, /只续签当前版本，不升级/)
+    }
+  }
+  assert.match(await page.locator('.install-action .primary').innerText(), /已复制/)
+  await page.locator('input[name=renew]').last().check()
+  const upgrade = await copied(page, '.install-action .primary')
+  assert.match(upgrade, /更新到最新正式版/)
+  assert.doesNotMatch(upgrade, /只续签当前版本/)
+  await page.locator('.language').click()
+  const prompt = await copied(page, '.install-action .primary')
+  assert.match(prompt, /original account/)
+  assert.match(prompt, /latest stable version/)
+  await page.locator('.settings button').nth(1).click()
+  const theme = await page.locator('html').getAttribute('data-theme')
+  await page.reload()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+  assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
+})
+
+test('work and performance prompts keep separate local input and link the official skill', async (t) => {
+  const page = await visit(t, { hash: '#develop', locale: 'en-US' })
+  const field = page.locator('#develop textarea')
+  const button = '.brief .primary'
+  const traffic = []
+  page.on('request', (request) => traffic.push(request.url()))
+  await field.fill('Improve keyboard navigation')
+  const prompt = await copied(page, button)
+  assert.ok(prompt.includes(app) && prompt.includes('Improve keyboard navigation'))
+  await page.locator('input[name=task]').last().check()
+  assert.equal(await field.inputValue(), '')
+  await field.fill('Drops frames when entering town')
+  const tune = await copied(page, button)
+  assert.match(tune, /Drops frames/)
+  assert.doesNotMatch(tune, /keyboard navigation/)
+  assert.ok(tune.includes(origin + '/DEVELOPMENT.md'))
+  const archive = 'downloads/emulator-perf-triage.zip'
+  const hash = digest(await readFile('dist/' + archive))
+  assert.ok(tune.includes(origin + '/' + archive) && tune.includes(hash))
+  await page.locator('input[name=task]').first().check()
+  assert.equal(await field.inputValue(), 'Improve keyboard navigation')
+  assert.deepEqual(traffic, [])
+  await page.goto(base + '#agent-skill')
+  await page.waitForSelector('#agent-skill[open]')
+  const install = await copied(page, '#agent-skill .prompt button')
+  assert.ok(install.includes(hash))
+  assert.ok((await readFile('dist/DEVELOPMENT.md', 'utf8')).includes(hash))
+})
+
+test('small screens, mobile menu, deep links, copy fallback and gallery keyboard controls', async (t) => {
+  const page = await visit(t, {
+    viewport: { width: 320, height: 680 },
+    userAgent: 'iPhone',
+    clipboard: false,
+  })
+  await page.locator('.menu').click()
+  await page.locator('nav [href="#install"]').click()
+  assert.equal(await page.locator('.menu').getAttribute('aria-expanded'), 'false')
+  await page.locator('.handoff button').click()
+  assert.equal(await page.locator('.handoff textarea').inputValue(), origin + '/#install')
+  await page.locator('.install-action .primary').click()
+  assert.match(await page.locator('.install-action textarea').inputValue(), /Personal Team/)
+  await page.locator('.how a[href="#jit"]').click()
+  await page.waitForSelector('#jit[open]')
+  await page.locator('#jit .copy button').click()
+  const jitPrompt = await page.locator('#jit textarea').inputValue()
+  assert.match(jitPrompt, /跳过下载、重签与重装/)
+  const title = page.locator('.current strong')
+  const cover = page.locator('input[name=preview]').nth(1)
+  await cover.check()
+  assert.equal(await title.innerText(), 'Tidal')
+  await page.locator('.art-button').click()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await title.innerText(), 'Overdrive')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('dialog').isVisible(), false)
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
+  for (const width of [320, 375, 390, 768, 850, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+  }
+})
+
+test('manual downloads match one release and local verification rejects incorrect files', async (t) => {
+  const page = await visit(t, { hash: '#manual', data: release })
+  await page.waitForSelector('#manual[open]')
+  await page.waitForSelector('.file[href*="v99.0.0"]')
+  const calls = []
+  page.on('request', (req) => {
+    if (req.url().startsWith('http')) calls.push([req.method(), req.url()])
+  })
+  for (const [i, asset] of release.assets.slice(0, 2).entries()) {
+    await page.locator('input[name=platform]').nth(i).check()
+    const url = app + '/releases/download/' + release.tag_name + '/'
+    assert.equal(await page.locator('.file').getAttribute('href'), url + asset.name)
+    await page.locator('.verify > summary').click()
+    const input = page.locator('.verify input[type=file]')
+    for (const [buffer, result] of [
+      [Buffer.from('incorrect size'), 'size'],
+      [Buffer.alloc(sample.length), 'different'],
+      [sample, 'match'],
+    ]) {
+      await input.setInputFiles({ name: asset.name, mimeType: 'application/octet-stream', buffer })
+      await page.waitForSelector('.verify [role=status].' + result)
+    }
+    await page.locator('.verify .manual > summary').click()
+    assert.equal(await page.locator('.verify .manual a').getAttribute('href'), url + 'SHA256SUMS')
+    assert.ok((await copied(page, '.verify .manual button')).includes(asset.name))
+  }
+  assert.ok(calls.every(([method, url]) => method === 'GET' && url.startsWith(base + 'assets/fileCheck.worker-')))
+})
+
+test('unavailable, incomplete, mismatched and prerelease data keep the verified fallback', async (t) => {
+  const missing = release.assets.slice(0, 2)
+  const mismatch = [asset('GLaDiOS-other.ipa'), ...release.assets.slice(1)]
+  for (const data of [
+    null,
+    { ...release, assets: missing },
+    { ...release, assets: mismatch },
+    { ...release, prerelease: true },
+  ]) {
+    const page = await visit(t, { hash: '#manual', data })
+    await page.waitForSelector('.file')
+    const href = await page.locator('.file').getAttribute('href')
+    assert.match(href, /\/releases\/download\/v\d+\.\d+\.\d+\/GLaDiOS-.+\.ipa$/)
+    assert.ok(!href.includes(release.tag_name))
+  }
+})
+
+test('plain HTML points agents to installation and development without JS', async (t) => {
+  const page = await visit(t, { javaScriptEnabled: false })
+  for (const name of ['AGENTS.md', 'DEVELOPMENT.md', 'llms.txt']) {
+    assert.ok(await page.locator('noscript a[href="./' + name + '"]').isVisible())
+    const response = await page.request.get(base + name)
+    assert.equal(response.status(), 200)
+    assert.ok((await response.text()).includes('GLaDiOS'))
+  }
+  assert.equal((await readFile('dist/CNAME', 'utf8')).trim(), 'www.gladios.org')
+})
