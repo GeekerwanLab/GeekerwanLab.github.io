@@ -74,7 +74,7 @@ const action = computed(() => {
                 : 'Paste into the AI agent on your computer, then send.'
             }}
           </p>
-          <p v-if="account !== 2" class="hint memory">{{ text.memory }}</p>
+          <p v-if="account !== 2" class="hint capabilities">{{ text.capabilities }}</p>
           <p class="hint">{{ text.privacy }}</p>
           <details class="agent-help">
             <summary>{{ zh ? '第一次用 AI Agent？' : 'New to AI agents?' }}</summary>
