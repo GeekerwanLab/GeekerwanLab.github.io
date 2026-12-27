@@ -74,6 +74,7 @@ const action = computed(() => {
                 : 'Paste into the AI agent on your computer, then send.'
             }}
           </p>
+          <p v-if="account !== 2" class="hint memory">{{ text.memory }}</p>
           <p class="hint">{{ text.privacy }}</p>
           <details class="agent-help">
             <summary>{{ zh ? '第一次用 AI Agent？' : 'New to AI agents?' }}</summary>
@@ -315,6 +316,34 @@ small {
   }
   .install-action .prompt {
     margin-top: 1rem;
+  }
+  small {
+    line-height: 1.42;
+  }
+}
+@media (max-width: 550px) and (max-height: 640px) {
+  #install {
+    padding-top: 1rem;
+  }
+  .install {
+    row-gap: 0.5rem;
+    grid-template-rows: auto;
+  }
+  .intro {
+    display: contents;
+  }
+  .requirements {
+    order: 1;
+  }
+  .how {
+    order: 2;
+  }
+  fieldset label {
+    gap: 0.55rem;
+    padding: 0.5rem 0.7rem;
+  }
+  .handoff {
+    margin-top: 0;
   }
 }
 </style>

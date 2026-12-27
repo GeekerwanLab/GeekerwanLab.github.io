@@ -33,9 +33,16 @@ const chinese = {
   check: '装好后，打开 GLaDiOS 的「设置 › 关于 GLaDiOS › 安装自检」，确认两个助手和内存权限，再设置 JIT。',
   agent: '无需手动下载或敲命令。AI Agent 会识别电脑系统，下载并校验安装包，带你完成签名和安装。',
   privacy: '密码、验证码和配对文件只留在本机，不要发给 Agent。',
+  memory: '两种账号都能申请提高内存上限，实际可用内存取决于机型和签名授权。',
   accounts: [
-    ['普通 Apple 账号', '标准免费账号，每 7 天续签一次。'],
-    ['Apple 开发者账号', '开发者计划会员，签名最长一年。'],
+    [
+      '普通 Apple 账号',
+      '标准免费账号，每 7 天续签一次。通常需用 WireGuard 或 AmneziaWG 建立 VPN 环回连接，再开启 JIT。',
+    ],
+    [
+      'Apple 开发者账号',
+      '开发者计划会员，签名最长一年。内置 VPN 获授权并完成配对后，可一键开启 JIT。还可申请扩展虚拟地址空间。',
+    ],
     ['更新或续签', '沿用原签名，保留游戏和存档。'],
   ],
   updatePrompt: (renew: boolean) =>
@@ -87,9 +94,16 @@ const english: typeof chinese = {
   agent:
     'Skip manual downloads and terminal commands. An AI agent finds and verifies the right package, then helps you sign and install it.',
   privacy: 'Keep passwords, verification codes and pairing files on your device. Never send them to the agent.',
+  memory: 'Both account types can request Increased Memory Limit. Available memory depends on the device model and signing entitlements.',
   accounts: [
-    ['Personal Apple Account', 'Standard free account · 7 days'],
-    ['Apple Developer Account', 'Sign for up to one year.'],
+    [
+      'Personal Apple Account',
+      'Free. Renew every 7 days. JIT usually needs a VPN loopback via WireGuard or AmneziaWG.',
+    ],
+    [
+      'Apple Developer Account',
+      'Sign for up to a year. One-tap JIT requires built-in VPN approval and pairing. You can request Extended Virtual Addressing.',
+    ],
     ['Update or renew', 'Keep your games and saves.'],
   ],
   updatePrompt: (renew: boolean) =>
