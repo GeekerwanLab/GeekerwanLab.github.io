@@ -7,16 +7,16 @@ type Release = { tag: string; mac: FileInfo; windows: FileInfo }
 // A complete, dated release still works when the GitHub API is blocked or rate limited.
 // Keep both downloads and SHA256SUMS on the same tag. Never guess a name from a version.
 export const bundled: Release = {
-  tag: 'v0.2.0',
+  tag: 'v0.3.0',
   mac: {
-    name: 'GLaDiOS-1023-gladios03.ipa',
-    size: 311873887,
-    sha256: '151a6755a26fdbf640ab1d8b23965b38eae2b7ce850cba951c76bc0b1e5d7708',
+    name: 'GLaDiOS-1023-gladios04.ipa',
+    size: 312369583,
+    sha256: '78e40f97d46980de9762e5fa39e04b2d7745b9326c0d25e2d37db06d28f2868f',
   },
   windows: {
-    name: 'GLaDiOS-1023-gladios03.Windows.zip',
-    size: 311965768,
-    sha256: 'c5f5adb12d9ddbfc96426fdb7d6537e5906236b2065abfdfbed5d7849501d24e',
+    name: 'GLaDiOS-1023-gladios04.Windows.zip',
+    size: 312461467,
+    sha256: 'f2dc3a9369d62f1193d0f26d8128b79d6c81c7edb9a6c3e3f9edb8433e42ddbb',
   },
 }
 
