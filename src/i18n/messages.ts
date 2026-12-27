@@ -7,7 +7,7 @@ export const codingAgents = [
   { name: 'Kimi Code', url: 'https://www.kimi.com/code' },
   { name: 'DeepSeek Harness', url: 'https://www.deepseek.com/harness/' },
 ]
-const agentNames = codingAgents.map((agent) => agent.name)
+const agentExamples = codingAgents.slice(0, 3).map((agent) => agent.name)
 
 const chinese = {
   requirements: 'iOS / iPadOS 18 起可安装，内置 JIT 助手需要 26 或更高版本。',
@@ -15,7 +15,9 @@ const chinese = {
     ['连接设备', '用数据线把 iPhone 或 iPad 接到 Mac 或 Windows 电脑，解锁后点「信任」。'],
     [
       '把指令发给电脑上的 AI Agent',
-      `打开 ${agentNames.join('、')} 中的任意一款，确认能联网并运行本机命令，再粘贴指令并发送。`,
+      '打开 ',
+      agentExamples.join('、'),
+      ' 等 Agent 客户端，确认能联网并运行本机命令，再粘贴指令并发送。',
     ],
     ['在设备上完成授权', '按提示登录 Apple 账号、确认系统授权。装好后，Agent 会帮你检查两个助手和内存权限。'],
   ],
@@ -62,7 +64,9 @@ const english: typeof chinese = {
     ['Connect your device', 'Plug your iPhone or iPad into a Mac or Windows PC via USB. Unlock it and tap Trust.'],
     [
       'Send the prompt to a local AI agent',
-      `Open ${new Intl.ListFormat('en', { type: 'disjunction' }).format(agentNames)} on your computer. Make sure it has internet and terminal access, then paste and send the prompt.`,
+      'Open an agent client such as ',
+      new Intl.ListFormat('en', { type: 'disjunction' }).format(agentExamples),
+      '. Make sure it has internet and terminal access, then paste and send the prompt.',
     ],
     [
       'Approve requests yourself',

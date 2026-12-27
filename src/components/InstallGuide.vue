@@ -95,9 +95,9 @@ const action = computed(() => {
 
         <div class="how">
           <ol class="steps" role="list">
-            <li v-for="([title, instruction], i) in text.steps" :key="i">
+            <li v-for="([title, instruction, examples, rest], i) in text.steps" :key="i">
               <b>{{ title }}</b>
-              {{ instruction }}
+              {{ instruction }}<strong v-if="examples">{{ examples }}</strong>{{ rest }}
             </li>
           </ol>
           <div class="links">

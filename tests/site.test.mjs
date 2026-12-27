@@ -116,14 +116,18 @@ test('primary flow is AI-assisted and preserves the chosen identity', async (t) 
   assert.equal(await page.locator('html').getAttribute('data-theme'), theme)
 })
 
-test('installation steps and help use the same four agents in both languages', async (t) => {
+test('installation step highlights three examples and help links all four agents in both languages', async (t) => {
   const page = await visit(t, { hash: '#install', viewport: { width: 320, height: 680 } })
   const names = ['Codex', 'Antigravity', 'Kimi Code', 'DeepSeek Harness']
   await page.locator('.agent-help summary').click()
   for (const locale of ['zh-CN', 'en']) {
     if (locale === 'en') await page.locator('.language').click()
-    const step = await page.locator('.how li').nth(1).innerText()
-    assert.ok(step.includes(locale === 'zh-CN' ? names.join('、') : 'Codex, Antigravity, Kimi Code, or DeepSeek Harness'))
+    const step = page.locator('.how li').nth(1)
+    const examples = locale === 'zh-CN' ? 'Codex、Antigravity、Kimi Code' : 'Codex, Antigravity, or Kimi Code'
+    assert.equal(await step.locator('strong').innerText(), examples)
+    const instruction = await step.innerText()
+    assert.doesNotMatch(instruction, /DeepSeek Harness|中的任意一款/)
+    if (locale === 'zh-CN') assert.ok(instruction.includes('打开 ' + examples + ' 等 Agent 客户端'))
     const links = page.locator('.agent-help a')
     assert.deepEqual(await links.allInnerTexts().then((items) => items.map((item) => item.trim())), names)
     assert.deepEqual(await links.evaluateAll((items) => items.map((item) => item.href)), [
