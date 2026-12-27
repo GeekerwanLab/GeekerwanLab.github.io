@@ -4,7 +4,7 @@ import { changeLanguage, changeTheme, dark, releases, repo, zh, docs } from './s
 import { refreshRelease, release } from './release'
 import { downloads, refreshStats } from './projectStats'
 import Icon from './components/Icon.vue'
-import LibraryPreview from './components/LibraryPreview.vue'
+import DevicePreview from './components/DevicePreview.vue'
 import InstallGuide from './components/InstallGuide.vue'
 import Help from './components/Help.vue'
 import Developer from './components/Developer.vue'
@@ -139,7 +139,7 @@ onUnmounted(() => {
           </span>
         </small>
       </div>
-      <LibraryPreview />
+      <DevicePreview />
     </section>
     <InstallGuide />
     <Developer />
@@ -252,7 +252,7 @@ nav a {
   grid-template-columns: 0.85fr 1.15fr;
   gap: 4.5%;
   align-items: center;
-  padding-block: clamp(4.85rem, 7vw, 7.5rem) clamp(6rem, 8.6vw, 9.25rem);
+  padding-block: clamp(3.5rem, 5.7vw, 5.4rem) clamp(4rem, 6vw, 6rem);
 }
 .intro {
   margin-bottom: -0.35rem;
@@ -342,7 +342,7 @@ footer {
   .hero {
     display: flex;
     flex-direction: column;
-    padding-block: 3.2rem 5.5rem;
+    padding-block: 3.2rem 3.5rem;
     gap: 3rem;
   }
   .intro {
@@ -358,7 +358,7 @@ footer {
   }
   h1,
   :lang(zh) h1 {
-    font-size: clamp(2.05rem, 9vw, 3.55rem);
+    font-size: clamp(1.75rem, 9vw, 3.55rem);
   }
   .actions {
     justify-content: center;
@@ -388,7 +388,7 @@ footer {
 }
 @media (max-width: 550px) {
   .hero {
-    padding-block: 2.6rem 4.8rem;
+    padding-block: 2.6rem 3rem;
     gap: 2.3rem;
   }
   .bar .brand {
@@ -416,9 +416,44 @@ footer {
   small {
     font-size: 0.8rem;
     margin-top: 0.8rem;
+    text-wrap: balance;
   }
   .foot-row {
     gap: 0 1.2rem;
+  }
+}
+@media (max-width: 550px) and (max-height: 740px) {
+  .hero {
+    padding-top: 1.35rem;
+    gap: 1.2rem;
+  }
+  h1,
+  :lang(zh) h1 {
+    font-size: clamp(1.75rem, 8.35vw, 2.35rem);
+  }
+  .intro p {
+    font-size: 0.98rem;
+    line-height: 1.48;
+    margin: 0.7rem auto 1rem;
+  }
+  small {
+    margin-top: 0.5rem;
+  }
+  .hero figure {
+    width: min(100%, 48svh);
+  }
+  .hero:lang(en) figure {
+    width: min(100%, 44svh);
+  }
+}
+@media (max-width: 550px) and (max-height: 600px) {
+  .hero {
+    padding-top: 0.9rem;
+    gap: 0.85rem;
+  }
+  .hero figure,
+  .hero:lang(en) figure {
+    width: min(100%, 39svh);
   }
 }
 @media (max-width: 376px) {

@@ -173,7 +173,7 @@ test('work and performance prompts keep separate local input and link the offici
   assert.ok((await readFile('dist/DEVELOPMENT.md', 'utf8')).includes(hash))
 })
 
-test('small screens, mobile menu, deep links, copy fallback and gallery keyboard controls', async (t) => {
+test('small screens, mobile menu, deep links and copy fallback', async (t) => {
   const page = await visit(t, {
     viewport: { width: 320, height: 680 },
     userAgent: 'iPhone',
@@ -191,15 +191,6 @@ test('small screens, mobile menu, deep links, copy fallback and gallery keyboard
   await page.locator('#jit .copy button').click()
   const jitPrompt = await page.locator('#jit textarea').inputValue()
   assert.match(jitPrompt, /跳过下载、重签与重装/)
-  const title = page.locator('.current strong')
-  const cover = page.locator('input[name=preview]').nth(1)
-  await cover.check()
-  assert.equal(await title.innerText(), 'Tidal')
-  await page.locator('.art-button').click()
-  await page.keyboard.press('ArrowRight')
-  assert.equal(await title.innerText(), 'Overdrive')
-  await page.keyboard.press('Escape')
-  assert.equal(await page.locator('dialog').isVisible(), false)
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)))
   for (const width of [320, 375, 390, 768, 850, 1024, 1440]) {
     await page.setViewportSize({ width, height: 850 })
@@ -207,10 +198,36 @@ test('small screens, mobile menu, deep links, copy fallback and gallery keyboard
   }
 })
 
+test('static iPad and landscape iPhone previews fit the hero in both languages', async (t) => {
+  const page = await visit(t)
+  const pair = page.locator('.hero figure')
+  assert.equal(await pair.locator('img').count(), 2)
+  assert.equal(await pair.locator('button, input, a, dialog, figcaption, [tabindex]').count(), 0)
+  for (const locale of ['zh-CN', 'en']) {
+    if (locale === 'en') await page.locator('.language').click()
+    const tablet = pair.getByRole('img', { name: /iPad/ })
+    const phone = pair.getByRole('img', { name: /iPhone/ })
+    await Promise.all([tablet, phone].map((image) => image.evaluate((img) => img.decode())))
+    for (const width of [320, 390, 768, 840, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const frame = await pair.boundingBox()
+      const pad = await tablet.boundingBox()
+      const mobile = await phone.boundingBox()
+      assert.ok(pad.width > pad.height && mobile.width > 2 * mobile.height)
+      assert.ok(mobile.width < pad.width && mobile.x > pad.x)
+      assert.ok(mobile.y > pad.y + pad.height * 0.8)
+      assert.ok(mobile.y + mobile.height <= frame.y + frame.height)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    }
+  }
+})
+
 test('the primary prompt is in view after following a mobile installation link', async (t) => {
   for (const locale of ['zh-CN', 'en-US']) {
     for (const [width, height] of [[320, 568], [393, 660]]) {
       const page = await visit(t, { locale, viewport: { width, height }, userAgent: 'iPhone', isMobile: true })
+      const phone = await page.locator('.hero .phone').boundingBox()
+      assert.ok(phone.y < height && phone.width > width / 3, locale + ' ' + width)
       await page.locator('.hero .primary').click()
       await page.waitForFunction(() => location.hash === '#install')
       const button = await page.locator('.install-action .primary').boundingBox()

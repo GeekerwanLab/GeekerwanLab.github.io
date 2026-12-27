@@ -40,9 +40,6 @@ html {
   scroll-padding-top: var(--header);
   line-height: 1.55;
 }
-html:has(dialog[open]) {
-  overflow: hidden;
-}
 body,
 h1,
 h2,
