@@ -341,3 +341,24 @@ noscript a,
   font-size: 0.85rem;
   font-weight: 650;
 }
+
+.project-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--muted);
+  font-size: 0.92rem;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.project-stat strong {
+  font-weight: 680;
+  color: var(--ink);
+}
+.project-stat svg:first-child {
+  font-size: 1.16em;
+}
+.project-stat:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}

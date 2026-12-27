@@ -43,3 +43,9 @@ The files in `public/` are served unchanged. [AGENTS.md](public/AGENTS.md) guide
 - To refresh the fallback, verify both package sizes and digests against the release metadata and its SHA256SUMS. Update the tag and both file records together. Check the minimum OS requirements for the app and the JIT helper against that build.
 - `src/fileCheck.worker.ts` reads a selected file in chunks and compares its SHA-256 locally. It uses [@noble/hashes](public/noble-hashes-license.txt). No file is sent to a server.
 - Keep `public/CNAME`, app attribution and published download paths intact. When updating the performance archive, update its SHA-256 in `src/site.ts`, `public/DEVELOPMENT.md` and the GitHub Actions check together.
+
+## GitHub statistics
+
+The page requests the public releases and contributors of `GeekerwanLab/GLaDiOS`. It counts downloads of published GLaDiOS IPA and Windows packages across stable releases. Repeat downloads and verification requests can increase this total. GitHub does not identify individual downloaders. The contributor total counts distinct GitHub user IDs in the contributors endpoint and excludes bots and anonymous records.
+
+Each counter is independent. The browser caches only successful totals and timestamps for 15 minutes. When any page in a result is unavailable, the corresponding GitHub link remains without a number. No token or visitor tracking service is required.

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { developmentPrompt, tuningPrompt } from '../i18n/developer'
 import { docs, repo, site, skill, skillHash, zh } from '../site'
 import { text } from '../i18n/messages'
+import { contributors } from '../projectStats'
 import CopyText from './CopyText.vue'
 import Prompt from './Prompt.vue'
 import Icon from './Icon.vue'
@@ -41,6 +42,28 @@ unzip -n emulator-perf-triage.zip -d .agents/skills/`
               : 'Describe a change or a performance problem. Your text stays on this page until you copy the instructions into your local AI agent.'
           }}
         </p>
+        <a
+          class="project-stat contributors"
+          :href="repo + '/graphs/contributors'"
+          :title="
+            zh
+              ? 'GitHub 主仓的贡献者账号，按账号去重并排除机器人'
+              : 'Unique contributor accounts on GitHub, excluding bots'
+          "
+        >
+          <Icon name="people" />
+          <span v-if="contributors === undefined">{{ zh ? '查看 GitHub 贡献者' : 'Contributors on GitHub' }}</span>
+          <span v-else-if="zh">
+            已有
+            <strong>{{ contributors.toLocaleString('zh-CN') }}</strong>
+            位贡献者参与开发
+          </span>
+          <span v-else>
+            <strong>{{ contributors.toLocaleString('en-US') }}</strong>
+            {{ contributors === 1 ? 'contributor' : 'contributors' }} on GitHub
+          </span>
+          <Icon name="external" />
+        </a>
         <div class="links">
           <a class="link" href="./DEVELOPMENT.md">
             {{ zh ? 'Agent 开发指南' : 'Agent development guide' }}
@@ -219,6 +242,12 @@ unzip -n emulator-perf-triage.zip -d .agents/skills/`
   margin-top: 1.1rem;
   line-height: 1.7;
   text-wrap: pretty;
+}
+.contributors {
+  margin-top: 0.7rem;
+}
+.contributors + .links {
+  margin-top: 0;
 }
 .brief {
   margin: 1.35rem 0 2rem;

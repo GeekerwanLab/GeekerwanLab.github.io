@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const paths = {
+  people: 'M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20a7 6 0 0 1 14 0M16 4.5a4 4 0 0 1 0 7.5m2 2.5a6 6 0 0 1 4 5.5',
   terminal: 'm4 5 7 7-7 7m9-1h8',
   down: 'M12 4v15m-6-6 6 6 6-6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',

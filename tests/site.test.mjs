@@ -7,7 +7,7 @@ import { preview } from 'vite'
 
 const app = 'https://github.com/GeekerwanLab/GLaDiOS'
 const origin = 'https://www.gladios.org'
-const api = 'https://api.github.com/repos/GeekerwanLab/GLaDiOS/releases/latest'
+const api = 'https://api.github.com/repos/GeekerwanLab/GLaDiOS'
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const sample = Buffer.from('a small public test fixture')
 const asset = (name) => ({ name, digest: 'sha256:' + digest(sample), size: sample.length })
@@ -32,7 +32,7 @@ after(async () => {
   await server?.close()
 })
 
-async function visit(t, { hash = '', data = null, clipboard = true, ...options } = {}) {
+async function visit(t, { hash = '', data = null, stats, clipboard = true, ...options } = {}) {
   const page = await browser.newPage({ locale: 'zh-CN', ...options })
   page.setDefaultTimeout(6000)
   const errors = []
@@ -41,7 +41,11 @@ async function visit(t, { hash = '', data = null, clipboard = true, ...options }
     await page.close()
     assert.deepEqual(errors, [])
   })
-  await page.route(api, (route) => (data ? route.fulfill({ json: data }) : route.abort()))
+  await page.route(api + '/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/releases/latest')) return data ? route.fulfill({ json: data }) : route.abort()
+    return stats ? stats(route, url.pathname.split('/').pop(), Number(url.searchParams.get('page'))) : route.abort()
+  })
   await page.addInitScript((allow) => {
     Object.defineProperty(navigator, 'clipboard', {
       value: {
@@ -271,4 +275,72 @@ test('plain HTML points agents to installation and development without JS', asyn
     assert.ok((await response.text()).includes('GLaDiOS'))
   }
   assert.equal((await readFile('dist/CNAME', 'utf8')).trim(), 'www.gladios.org')
+})
+
+const fixtureAsset = (id, name, download_count) => ({ id, name, download_count, state: 'uploaded' })
+const stable = (assets) => ({ draft: false, prerelease: false, assets })
+const account = (id, login = 'member' + id, type = 'User') => ({ id, type, login })
+function more(resource) {
+  return {
+    'Access-Control-Expose-Headers': 'Link',
+    Link: '<' + api + '/' + resource + '?per_page=100&page=2>; rel="next"',
+  }
+}
+
+test('GitHub statistics count distinct stable packages and contributor accounts across pages', async (t) => {
+  const ipa = fixtureAsset(1, 'GLaDiOS-release.ipa', 1200)
+  const zip = fixtureAsset(2, 'GLaDiOS-release.Windows.zip', 34)
+  const ignored = fixtureAsset(3, 'GLaDiOS-other.ipa', 68)
+  const fixtures = {
+    releases: [
+      [
+        stable([ipa, zip, fixtureAsset(4, 'SHA256SUMS', 76), fixtureAsset(5, 'GLaDiOS-engine.zip', 90)]),
+        { ...stable([ignored]), draft: true },
+        { ...stable([ignored]), prerelease: true },
+      ],
+      [stable([ipa, fixtureAsset(6, 'GLaDiOS-older.ipa', 11), fixtureAsset(7, 'GLaDiOS-older.Windows.zip', 0)])],
+    ],
+    contributors: [
+      [account(1), account(2, 'service', 'Bot'), account(3, 'ci[bot]')],
+      [account(1, 'renamed'), account(4), account(5, 'guest', 'Anonymous')],
+    ],
+  }
+  const calls = []
+  const page = await visit(t, {
+    stats(route, resource, number) {
+      calls.push([resource, number])
+      return route.fulfill({ json: fixtures[resource][number - 1], headers: number === 1 ? more(resource) : {} })
+    },
+  })
+  await page.waitForSelector('.downloads strong')
+  await page.waitForSelector('.contributors strong')
+  assert.equal(await page.locator('.downloads strong').innerText(), '1,245')
+  assert.equal(await page.locator('.contributors strong').innerText(), '2')
+  assert.equal(await page.locator('.downloads').getAttribute('href'), app + '/releases')
+  assert.equal(await page.locator('.contributors').getAttribute('href'), app + '/graphs/contributors')
+  await page.locator('.language').click()
+  assert.match(await page.locator('.downloads').innerText(), /stable release downloads/)
+  assert.match(await page.locator('.contributors').innerText(), /2 contributors/)
+  await page.reload()
+  await page.waitForSelector('.contributors strong')
+  assert.equal(calls.length, 4)
+})
+
+test('a failed page never produces a partial count or hides the other statistic', async (t) => {
+  const calls = []
+  const page = await visit(t, {
+    stats(route, resource, number) {
+      calls.push([resource, number])
+      if (resource === 'contributors') return route.fulfill({ json: [account(1)] })
+      if (number === 2) return route.fulfill({ status: 403, json: { message: 'rate limit' } })
+      return route.fulfill({ json: [stable([fixtureAsset(1, 'GLaDiOS-test.ipa', 5)])], headers: more(resource) })
+    },
+  })
+  await page.waitForLoadState('networkidle')
+  assert.ok(calls.some(([resource, number]) => resource === 'releases' && number === 2))
+  assert.equal(await page.locator('.downloads strong').count(), 0)
+  assert.match(await page.locator('.downloads').innerText(), /GitHub 发布记录/)
+  assert.equal(await page.locator('.contributors strong').innerText(), '1')
+  assert.equal(await page.evaluate(() => localStorage.getItem('gladios-stable-downloads')), null)
+  assert.ok(await page.locator('.install-action .primary').isVisible())
 })

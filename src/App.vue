@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { changeLanguage, changeTheme, dark, releases, repo, zh, docs } from './site'
 import { refreshRelease, release } from './release'
+import { downloads, refreshStats } from './projectStats'
 import Icon from './components/Icon.vue'
 import LibraryPreview from './components/LibraryPreview.vue'
 import InstallGuide from './components/InstallGuide.vue'
@@ -32,6 +33,7 @@ function visitFragment() {
 onMounted(() => {
   visitFragment()
   refreshRelease()
+  refreshStats()
   window.addEventListener('hashchange', visitFragment)
   document.addEventListener('pointerdown', closeMenu)
   document.addEventListener('focusin', closeMenu)
@@ -130,6 +132,19 @@ onUnmounted(() => {
               : 'Free and open source. Install from a Mac or Windows PC.'
           }}
         </small>
+        <a
+          class="project-stat downloads"
+          :href="releases"
+          :title="zh
+            ? 'GitHub 所有正式版 IPA 和 Windows 整合包的下载次数，包含重复下载'
+            : 'GitHub downloads of stable IPA and Windows packages, including repeat downloads'"
+        >
+          <Icon name="download" />
+          <span v-if="downloads === undefined">{{ zh ? 'GitHub 发布记录' : 'GitHub releases' }}</span>
+          <span v-else-if="zh">正式版累计下载 <strong>{{ downloads.toLocaleString('zh-CN') }}</strong> 次</span>
+          <span v-else><strong>{{ downloads.toLocaleString('en-US') }}</strong> stable release {{ downloads === 1 ? 'download' : 'downloads' }}</span>
+          <Icon name="external" />
+        </a>
       </div>
       <LibraryPreview />
     </section>
