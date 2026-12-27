@@ -2,8 +2,7 @@
 import { zh } from '../site'
 import ipadZh from '../screens/ipad-zh.webp'
 import ipadEn from '../screens/ipad-en.webp'
-import iphoneZh from '../screens/iphone-zh.webp'
-import iphoneEn from '../screens/iphone-en.webp'
+import iphone from '../screens/iphone.webp'
 </script>
 
 <template>
@@ -24,14 +23,14 @@ import iphoneEn from '../screens/iphone-en.webp'
     </div>
     <div class="phone frame">
       <img
-        :src="zh ? iphoneZh : iphoneEn"
+        :src="iphone"
         :alt="
           zh
-            ? 'iPhone 17 横屏实机截图，显示 GLaDiOS 游戏库、游戏封面和安装状态'
+            ? '横屏 iPhone 上的赛车游戏和虚拟手柄示意图'
             : 'Illustration of a racing game and touch controls on iPhone in landscape'
         "
-        :width="zh ? 1311 : 1200"
-        :height="zh ? 603 : 552"
+        width="1200"
+        height="552"
         draggable="false"
       />
     </div>

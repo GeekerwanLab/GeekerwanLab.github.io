@@ -1,6 +1,6 @@
 # GLaDiOS website
 
-[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The Chinese homepage shows screenshots from an iPad mini 8 and an iPhone 17. The English homepage uses sample illustrations for both devices. The images do not indicate tested game compatibility.
+[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. Both languages use the same racing game illustration on iPhone. The iPad shows a real iPad mini 8 screenshot in Chinese and the illustrated library in English. The images do not indicate tested game compatibility.
 
 ## Develop and review
 
@@ -30,8 +30,8 @@ The hero loads the two landscape images for the selected language from `src/scre
 
 | Language | Tablet | Phone |
 | --- | --- | --- |
-| 简体中文 | `ipad-zh.webp` · 1351 × 882 | `iphone-zh.webp` · 1311 × 603 |
-| English | `ipad-en.webp` · 1280 × 880 | `iphone-en.webp` · 1200 × 552 |
+| 简体中文 | `ipad-zh.webp` · 1351 × 882 | `iphone.webp` · 1200 × 552 |
+| English | `ipad-en.webp` · 1280 × 880 | `iphone.webp` · 1200 × 552 |
 
 Preserve each image’s aspect ratio and update its dimensions and alternative text when replacing it. Remove personal information such as play history and library totals, strip metadata and keep the original screenshots outside the repository.
 

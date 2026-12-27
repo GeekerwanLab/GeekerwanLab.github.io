@@ -198,11 +198,12 @@ test('small screens, mobile menu, deep links and copy fallback', async (t) => {
   }
 })
 
-test('both device previews switch with the language and keep their original proportions', async (t) => {
+test('the iPad follows the language while the iPhone keeps the same racing illustration', async (t) => {
   const page = await visit(t)
   const pair = page.locator('.hero figure')
   assert.equal(await pair.locator('img').count(), 2)
   assert.equal(await pair.locator('button, input, a, dialog, figcaption, [tabindex]').count(), 0)
+  let sharedPhoneUrl
   for (const locale of ['zh-CN', 'en', 'zh-CN']) {
     if ((await page.locator('html').getAttribute('lang')) !== locale) await page.locator('.language').click()
     const tablet = pair.getByRole('img', { name: /iPad/ })
@@ -217,7 +218,13 @@ test('both device previews switch with the language and keep their original prop
           declared: [Number(img.getAttribute('width')), Number(img.getAttribute('height'))],
         }
       })
-      assert.ok(new URL(source.url).pathname.includes('/' + device + '-' + language + '-'))
+      if (device === 'ipad') {
+        assert.ok(new URL(source.url).pathname.includes('/ipad-' + language + '-'))
+      } else {
+        sharedPhoneUrl ??= source.url
+        assert.equal(source.url, sharedPhoneUrl)
+        assert.match(await phone.getAttribute('alt'), language === 'zh' ? /赛车游戏/ : /racing game/)
+      }
       assert.deepEqual(source.declared, source.intrinsic)
     }
     for (const width of [320, 390, 768, 840, 1024, 1440]) {
