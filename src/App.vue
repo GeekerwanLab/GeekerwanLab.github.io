@@ -131,20 +131,13 @@ onUnmounted(() => {
               ? '免费开源 · 用 Mac 或 Windows 电脑，普通 Apple 账号即可'
               : 'Free and open source. Install from a Mac or Windows PC.'
           }}
+          <span class="downloads">
+            <template v-if="downloads !== undefined">
+              <template v-if="zh">据 GitHub 统计，正式版累计下载 <strong>{{ downloads.toLocaleString('zh-CN') }}</strong> 次。</template>
+              <template v-else>GitHub reports <strong>{{ downloads.toLocaleString('en-US') }}</strong> stable release {{ downloads === 1 ? 'download' : 'downloads' }}.</template>
+            </template>
+          </span>
         </small>
-        <a
-          class="project-stat downloads"
-          :href="releases"
-          :title="zh
-            ? 'GitHub 所有正式版 IPA 和 Windows 整合包的下载次数，包含重复下载'
-            : 'GitHub downloads of stable IPA and Windows packages, including repeat downloads'"
-        >
-          <Icon name="download" />
-          <span v-if="downloads === undefined">{{ zh ? 'GitHub 发布记录' : 'GitHub releases' }}</span>
-          <span v-else-if="zh">正式版累计下载 <strong>{{ downloads.toLocaleString('zh-CN') }}</strong> 次</span>
-          <span v-else><strong>{{ downloads.toLocaleString('en-US') }}</strong> stable release {{ downloads === 1 ? 'download' : 'downloads' }}</span>
-          <Icon name="external" />
-        </a>
       </div>
       <LibraryPreview />
     </section>
@@ -300,6 +293,12 @@ small {
   margin-top: 1.12rem;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.downloads {
+  display: block;
+  margin-top: 0.3rem;
+  min-height: 1.55em;
+  font-variant-numeric: tabular-nums;
 }
 footer {
   border-top: 1px solid var(--line);

@@ -48,4 +48,4 @@ The files in `public/` are served unchanged. [AGENTS.md](public/AGENTS.md) guide
 
 The page requests the public releases and contributors of `GeekerwanLab/GLaDiOS`. It counts downloads of published GLaDiOS IPA and Windows packages across stable releases. Repeat downloads and verification requests can increase this total. GitHub does not identify individual downloaders. The contributor total counts distinct GitHub user IDs in the contributors endpoint and excludes bots and anonymous records.
 
-Each counter is independent. The browser caches only successful totals and timestamps for 15 minutes. When any page in a result is unavailable, the corresponding GitHub link remains without a number. No token or visitor tracking service is required.
+Each counter is independent. The browser caches only successful totals and timestamps for 15 minutes. The download count appears as plain text. If any page is unavailable, the incomplete count is omitted and the installation controls remain available. No token or visitor tracking service is required.
