@@ -1,6 +1,6 @@
 # GLaDiOS website
 
-[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The iPad library and landscape iPhone game screens use static sample artwork. They do not indicate tested game compatibility.
+[www.gladios.org](https://www.gladios.org/) is a bilingual Vue 3 and TypeScript site for [GLaDiOS](https://github.com/GeekerwanLab/GLaDiOS). A local AI coding agent is the recommended way to install the app. Direct downloads and file verification are available in a collapsed manual guide. The iPad uses sample artwork. The landscape iPhone 17 image is a screenshot of the GLaDiOS game library. Installed games are not a compatibility list.
 
 ## Develop and review
 
@@ -26,7 +26,7 @@ Check both languages, both themes, small phone widths, clipboard failure, keyboa
 
 ## Device images
 
-The hero uses separate, unframed landscape images in `src/screens/`. The device frames are part of `src/components/DevicePreview.vue`. To update the samples, replace `ipad-zh.webp` and `ipad-en.webp` (1280 × 880) and `iphone.webp` (1200 × 552). One iPad image can serve both locales by using a single import. Keep the original aspect ratio, update the corresponding dimensions and alt text, and review the overlap on desktop and mobile. Check screenshots for personal information before publishing.
+The hero uses separate, unframed landscape images in `src/screens/`. The device frames are part of `src/components/DevicePreview.vue`. To update the samples, replace `ipad-zh.webp` and `ipad-en.webp` (1280 × 880) and `iphone.webp` (1311 × 603). One iPad image can serve both locales by using a single import. Keep the original aspect ratio, update the corresponding dimensions and alt text, and review the overlap on desktop and mobile. Remove account-specific details such as the library total and strip image metadata before publishing a screenshot.
 
 ## Entry points
 

@@ -20,9 +20,9 @@ import iphone from '../screens/iphone.webp'
     <div class="phone frame">
       <img
         :src="iphone"
-        :alt="zh ? '横屏 iPhone 上的游戏画面和虚拟手柄示意图' : 'Illustration of a game and touch controls on iPhone in landscape'"
-        width="1200"
-        height="552"
+        :alt="zh ? 'iPhone 17 横屏实机截图，显示 GLaDiOS 游戏库、游戏封面和安装状态' : 'GLaDiOS library on an iPhone 17 in landscape, showing game covers and installation status'"
+        width="1311"
+        height="603"
         draggable="false"
       />
     </div>
