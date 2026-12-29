@@ -93,11 +93,6 @@ onUnmounted(() => {
   <main id="top">
     <section class="wrap hero" aria-labelledby="headline">
       <div class="intro">
-        <div class="credit">
-          <img src="./art/geekerwan.jpg" width="20" height="20" alt="" />
-          <template v-if="zh"><b>极客湾 Geekerwan</b> 制作 · 使用 GPT 和 Gemini</template>
-          <template v-else>Made by <b>Geekerwan</b> with GPT and Gemini</template>
-        </div>
         <h1 id="headline" v-if="zh">
           在 iPhone 和 iPad 上
           <br />
@@ -136,11 +131,17 @@ onUnmounted(() => {
               ? '免费开源 · 用 Mac 或 Windows 电脑，普通 Apple 账号即可'
               : 'Free and open source. Install from a Mac or Windows PC.'
           }}
-          <span class="downloads">
-            <template v-if="downloads !== undefined">
-              <template v-if="zh">据 GitHub 统计，正式版累计下载 <strong>{{ downloads.toLocaleString('zh-CN') }}</strong> 次。</template>
-              <template v-else>GitHub reports <strong>{{ downloads.toLocaleString('en-US') }}</strong> stable release {{ downloads === 1 ? 'download' : 'downloads' }}.</template>
-            </template>
+          <span class="project-info">
+            <span class="downloads">
+              <template v-if="downloads !== undefined">
+                <template v-if="zh">据 GitHub 统计，正式版累计下载 <strong>{{ downloads.toLocaleString('zh-CN') }}</strong> 次。</template>
+                <template v-else>GitHub reports <strong>{{ downloads.toLocaleString('en-US') }}</strong> stable release {{ downloads === 1 ? 'download' : 'downloads' }}.</template>
+              </template>
+            </span>
+            <span class="credit">
+              <img src="./art/geekerwan.jpg" width="16" height="16" alt="" />
+              {{ zh ? '极客湾 Geekerwan 制作 · 使用 GPT 和 Gemini' : 'Made by Geekerwan with GPT and Gemini' }}
+            </span>
           </span>
         </small>
       </div>
@@ -262,22 +263,6 @@ nav a {
 .intro {
   margin-bottom: -0.35rem;
 }
-.credit {
-  color: var(--muted);
-  font-size: clamp(0.75rem, 3.4vw, 0.875rem);
-  margin-bottom: 1rem;
-  text-wrap: balance;
-}
-.credit img {
-  width: 1.45em;
-  height: 1.45em;
-  vertical-align: -0.33em;
-  border-radius: 24%;
-  margin-right: 0.48em;
-}
-.credit b {
-  font-weight: 600;
-}
 h1 {
   font-size: clamp(2rem, 4.03vw, 3.8rem);
   letter-spacing: -0.043em;
@@ -315,11 +300,27 @@ small {
   color: var(--muted);
   font-size: 0.9rem;
 }
-.downloads {
+.project-info {
   display: block;
   margin-top: 0.3rem;
-  min-height: 1.55em;
+  /* Reserve space for the count without leaving a gap above the credit if it fails. */
+  min-height: calc(2lh + 0.3rem);
+}
+.downloads:not(:empty) {
+  display: block;
+  margin-bottom: 0.3rem;
   font-variant-numeric: tabular-nums;
+}
+.credit {
+  display: block;
+  font-size: 0.94em;
+}
+.credit img {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.22em;
+  border-radius: 24%;
+  margin-right: 0.2em;
 }
 footer {
   border-top: 1px solid var(--line);
@@ -447,9 +448,6 @@ footer {
   .hero {
     padding-top: 1.35rem;
     gap: 1.2rem;
-  }
-  .credit {
-    margin-bottom: 0.5rem;
   }
   h1,
   :lang(zh) h1 {
