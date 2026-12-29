@@ -77,7 +77,7 @@ test('the bilingual Geekerwan credit sits just below the download count on the f
   await credit.locator('img').evaluate((img) => img.decode())
   for (const [width, height] of [[1440, 900], [320, 568]]) {
     await page.setViewportSize({ width, height })
-    for (const copy of ['极客湾 Geekerwan 制作 · 使用 GPT 和 Gemini', 'Made by Geekerwan with GPT and Gemini']) {
+    for (const copy of ['极客湾 制作 · 使用 GPT 和 Gemini', 'Made by Geekerwan with GPT and Gemini']) {
       assert.equal((await credit.innerText()).trim(), copy)
       const byline = await credit.boundingBox()
       const count = await page.locator('.downloads').boundingBox()

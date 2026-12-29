@@ -140,7 +140,7 @@ onUnmounted(() => {
             </span>
             <span class="credit">
               <img src="./art/geekerwan.jpg" width="16" height="16" alt="" />
-              {{ zh ? '极客湾 Geekerwan 制作 · 使用 GPT 和 Gemini' : 'Made by Geekerwan with GPT and Gemini' }}
+              {{ zh ? '极客湾 制作 · 使用 GPT 和 Gemini' : 'Made by Geekerwan with GPT and Gemini' }}
             </span>
           </span>
         </small>
