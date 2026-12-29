@@ -93,6 +93,11 @@ onUnmounted(() => {
   <main id="top">
     <section class="wrap hero" aria-labelledby="headline">
       <div class="intro">
+        <div class="credit">
+          <img src="./art/geekerwan.jpg" width="20" height="20" alt="" />
+          <template v-if="zh"><b>极客湾 Geekerwan</b> 制作 · 使用 GPT 和 Gemini</template>
+          <template v-else>Made by <b>Geekerwan</b> with GPT and Gemini</template>
+        </div>
         <h1 id="headline" v-if="zh">
           在 iPhone 和 iPad 上
           <br />
@@ -256,6 +261,22 @@ nav a {
 }
 .intro {
   margin-bottom: -0.35rem;
+}
+.credit {
+  color: var(--muted);
+  font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+  margin-bottom: 1rem;
+  text-wrap: balance;
+}
+.credit img {
+  width: 1.45em;
+  height: 1.45em;
+  vertical-align: -0.33em;
+  border-radius: 24%;
+  margin-right: 0.48em;
+}
+.credit b {
+  font-weight: 600;
 }
 h1 {
   font-size: clamp(2rem, 4.03vw, 3.8rem);
@@ -427,6 +448,9 @@ footer {
     padding-top: 1.35rem;
     gap: 1.2rem;
   }
+  .credit {
+    margin-bottom: 0.5rem;
+  }
   h1,
   :lang(zh) h1 {
     font-size: clamp(1.75rem, 8.35vw, 2.35rem);
@@ -458,6 +482,14 @@ footer {
 }
 @media (max-width: 376px) {
   .release-link span {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .actions .primary {
+    padding-inline: 0.75rem;
+  }
+  .actions .primary:lang(en) svg {
     display: none;
   }
 }

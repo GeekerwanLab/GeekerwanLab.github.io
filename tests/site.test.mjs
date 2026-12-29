@@ -70,6 +70,24 @@ async function copied(page, selector) {
   return page.evaluate(() => window.lastCopy)
 }
 
+test('the bilingual Geekerwan credit and install action share the first screen', async (t) => {
+  const page = await visit(t)
+  const credit = page.locator('.hero .credit')
+  await credit.locator('img').evaluate((img) => img.decode())
+  for (const [width, height] of [[1440, 900], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    for (const copy of ['极客湾 Geekerwan 制作 · 使用 GPT 和 Gemini', 'Made by Geekerwan with GPT and Gemini']) {
+      assert.equal((await credit.innerText()).trim(), copy)
+      const byline = await credit.boundingBox()
+      const heading = await page.locator('h1').boundingBox()
+      const action = await page.locator('.hero .primary').boundingBox()
+      assert.ok(byline.y >= 0 && byline.y + byline.height <= heading.y)
+      assert.ok(action.y + action.height <= height)
+      await page.locator('.language').click()
+    }
+  }
+})
+
 test('primary flow is AI-assisted and preserves the chosen identity', async (t) => {
   const page = await visit(t)
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
