@@ -70,19 +70,22 @@ async function copied(page, selector) {
   return page.evaluate(() => window.lastCopy)
 }
 
-test('the bilingual Geekerwan credit and install action share the first screen', async (t) => {
-  const page = await visit(t)
+test('the bilingual Geekerwan credit sits just below the download count on the first screen', async (t) => {
+  const page = await visit(t, { stats: (route) => route.fulfill({ json: [] }) })
   const credit = page.locator('.hero .credit')
+  await page.waitForSelector('.downloads strong')
   await credit.locator('img').evaluate((img) => img.decode())
   for (const [width, height] of [[1440, 900], [320, 568]]) {
     await page.setViewportSize({ width, height })
     for (const copy of ['极客湾 Geekerwan 制作 · 使用 GPT 和 Gemini', 'Made by Geekerwan with GPT and Gemini']) {
       assert.equal((await credit.innerText()).trim(), copy)
       const byline = await credit.boundingBox()
-      const heading = await page.locator('h1').boundingBox()
+      const count = await page.locator('.downloads').boundingBox()
       const action = await page.locator('.hero .primary').boundingBox()
-      assert.ok(byline.y >= 0 && byline.y + byline.height <= heading.y)
-      assert.ok(action.y + action.height <= height)
+      assert.ok(action.y + action.height <= count.y)
+      const gap = byline.y - (count.y + count.height)
+      assert.ok(gap >= 0 && gap < 10)
+      assert.ok(byline.y + byline.height <= height)
       await page.locator('.language').click()
     }
   }
@@ -412,6 +415,10 @@ test('a failed page never produces a partial count or hides the other statistic'
   assert.ok(calls.some(([resource, number]) => resource === 'releases' && number === 2))
   assert.equal(await page.locator('.downloads strong').count(), 0)
   assert.equal((await page.locator('.downloads').innerText()).trim(), '')
+  assert.ok(await page.locator('.credit').isVisible())
+  const info = await page.locator('.project-info').boundingBox()
+  const credit = await page.locator('.credit').boundingBox()
+  assert.equal(credit.y, info.y)
   assert.equal(await page.locator('.contributors strong').innerText(), '1')
   assert.equal(await page.evaluate(() => localStorage.getItem('gladios-stable-downloads')), null)
   assert.ok(await page.locator('.install-action .primary').isVisible())
